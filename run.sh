@@ -6,6 +6,19 @@ echo -ne "\033]0;Nemetona MASTERPLAN\007"
 # Navigate to the script's directory
 cd "$(dirname "$0")" || exit 1
 
+# --no-browser starts the server without opening a window. launch-startup.vbs
+# passes it at Windows login, so the server is already up by the time the
+# desktop shortcut is clicked; that later run finds :3005 taken and only opens
+# the app. Anything else is refused before it can start a server nobody meant
+# to start.
+OPEN_BROWSER=1
+for arg in "$@"; do
+    case "$arg" in
+        --no-browser) OPEN_BROWSER=0 ;;
+        *) echo "Unknown option \"$arg\". The only option is --no-browser."; exit 1 ;;
+    esac
+done
+
 echo "Starting Nemetona MASTERPLAN local server..."
 
 # Load an NVM-managed Node.js installation when this script is launched
@@ -81,12 +94,14 @@ open_browser() {
 # behaves the same wherever Node runs.
 if ! node -e "const net = require('net'); const s = net.createServer().once('error', e => process.exit(e.code === 'EADDRINUSE' ? 1 : 0)).once('listening', () => { s.close(); process.exit(0); }).listen(3005);" 2>/dev/null; then
     echo "MASTERPLAN local server is already running on http://localhost:3005"
-    open_browser
+    [ "$OPEN_BROWSER" = 1 ] && open_browser
     exit 0
 fi
 
 # Give the server a moment to bind before the browser asks for the page.
-(sleep 2 && open_browser) >/dev/null 2>&1 &
+if [ "$OPEN_BROWSER" = 1 ]; then
+    (sleep 2 && open_browser) >/dev/null 2>&1 &
+fi
 
 node scripts/local-dev-server.js
 

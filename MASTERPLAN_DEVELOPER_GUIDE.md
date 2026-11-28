@@ -83,6 +83,12 @@ an untrusted zone and trips Windows' security prompt.
 truth; the copies under `%LOCALAPPDATA%\MASTERPLAN\` are what the shortcut
 actually uses. Change one, copy it across.
 
+The server also starts at Windows login, silently: `launch-startup.vbs` is
+copied into the Windows Startup folder as `MASTERPLAN.vbs` and runs
+`run.sh --no-browser` with no console. The desktop shortcut then finds :3005
+taken and only opens the app. Delete the Startup copy to turn it off; re-copy
+it after editing the repo file. Setup steps: [restore](docs/restore.md).
+
 The icon is generated, not drawn: `npm run icon` renders the
 `fa-compass-drafting` glyph (U+F568, the same one `ICONS.home` uses) out of the
 vendored `fa-solid-900.woff2`, so it is the face the app itself renders with

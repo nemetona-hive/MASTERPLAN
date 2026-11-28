@@ -60,23 +60,25 @@ None of these come back with the folder. Each is rebuilt or re-entered below.
 - Playwright's Chromium in `~/.cache/ms-playwright`. `npm run layout` and
   `npm run test:browser` need it, and both are inside `npm run verify`.
 - The Windows side: the desktop shortcut, the `%LOCALAPPDATA%\MASTERPLAN\`
-  copies of the `.vbs` and the icon, and the Edge-installed app.
+  copies of the `.vbs` and the icon, the Startup-folder `MASTERPLAN.vbs`, and
+  the Edge-installed app.
 - Claude Code's own config and memory in `~/.claude`.
 
 ## 1. The distro must match what the launchers assume
 
-`launch-hidden.vbs` and `run.bat` both hardcode the distro, and the `.vbs` also
-hardcodes the path, so the shortcut breaks if either differs. Check with
+`launch-hidden.vbs`, `launch-startup.vbs` and `run.bat` all hardcode the distro,
+and the two `.vbs` files also hardcode the path, so the shortcut and the login
+start break if either differs. Check with
 `echo $WSL_DISTRO_NAME` (or `wsl.exe -l -v` from PowerShell) and `pwd` in WSL:
 
-- distro name is exactly `Ubuntu-26.04` (`wsl.exe -d Ubuntu-26.04`, in both
-  files). The name follows the install: an Ubuntu 26.04 install is named
+- distro name is exactly `Ubuntu-26.04` (`wsl.exe -d Ubuntu-26.04`, in all
+  three files). The name follows the install: an Ubuntu 26.04 install is named
   `Ubuntu-26.04`, not `Ubuntu`, so check it rather than assume it.
 - the repo is at `/home/nemetona/NEMETONA-hive/MASTERPLAN` (user `nemetona`;
-  only the `.vbs` has this path, `run.bat` works it out)
+  only the `.vbs` files have this path, `run.bat` works it out)
 
-If the user cannot keep the name or path, edit `launch-hidden.vbs` (and
-`run.bat` for the distro name) to match, and re-copy the `.vbs` (section 6).
+If the user cannot keep the name or path, edit both `.vbs` files (and
+`run.bat` for the distro name) to match, and re-copy them (section 6).
 
 The old distro had `/etc/wsl.conf` with systemd on and the default user set.
 Recreate it if the user lands as root:
@@ -226,6 +228,15 @@ either do them from WSL or give the user the steps. Details are in
    app*, for the sharp taskbar icon. `run.sh` then opens the installed
    `Nemetona MASTERPLAN` window, and falls back to `msedge --app` when it is
    not installed.
+4. Start the server at login, with no console and no browser window: copy
+   `launch-startup.vbs` into the Startup folder as `MASTERPLAN.vbs`. It runs
+   `run.sh --no-browser`; the desktop shortcut then only opens the app. Leave
+   any `MONEYFLOW.vbs` beside it alone.
+
+   ```bash
+   APD="$(wslpath -u "$(cmd.exe /c 'echo %APPDATA%' 2>/dev/null | tr -d '\r')")"
+   cp launch-startup.vbs "$APD/Microsoft/Windows/Start Menu/Programs/Startup/MASTERPLAN.vbs"
+   ```
 
 If the shortcut starts nothing, run `./run.sh` in a WSL shell to see why. The
 usual cause is Node missing from the non-interactive PATH (section 3).
