@@ -192,10 +192,12 @@ same rule stated twice.
   - **Mobile Optimization**: Hides secondary settings on mobile to maximize visualization space; enables horizontal scrolling for wide room layouts.
 - **Horizontal Mode (H mode)**: Intentionally gives each row a standard lane height for readability. Partial final rows are drawn inside that lane so narrow rows remain visible.
 - `PanelSummary` — displays detailed statistics and counts for segments.
-- Segments have types: `full`, `cut`, `edge`, `offcut`, `gap`, `joint`.
-- `gap` means uncovered/invalid geometry and gets red hatched styling. `joint`
-  is intentional spacing between material pieces and uses the neutral joint
-  treatment; it is not material and must never enter a cut list.
+- Segments have types: `full`, `cut`, `edge`, `offcut`, `joint` (and `gap`
+  in Axial Alignment's strip, the space between its pieces). `joint` is
+  intentional spacing between material pieces and uses the neutral joint
+  treatment; it is not material and must never enter a cut list. Pattern
+  layouts no longer produce an uncovered `gap` piece (see
+  [layout](layout.md#minimum-usable-length)).
 - `hoveredType` cross-highlights between summary rows and visualization segments.
   Pattern-layout state also carries its layout ID, because a type such as
   `full` occurs in every system and must not highlight sibling previews.

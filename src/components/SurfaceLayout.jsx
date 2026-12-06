@@ -417,7 +417,7 @@ function LayoutSettings({ sh, setField, setSh, markStep, idPrefix = "" }) {
           )}
         </Stack>
       </div>
-      <NumInput id={`${idPrefix}input-minJ`}     label="Min remainder (mm)"  value={minJ}     onChange={set("minJ")} />
+      <NumInput id={`${idPrefix}input-minJ`}     label="Min usable length (mm)" value={minJ}     onChange={set("minJ")} />
       <NumInput id={`${idPrefix}input-startOff`} label="R1 start point (mm)" value={startOff}
         onChange={v => setField("startOff", v => Math.min(v, Math.max(1, PPi) - 1))(v)} min={0} />
     </Stack>

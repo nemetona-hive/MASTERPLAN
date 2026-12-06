@@ -138,11 +138,6 @@
   stroke-width: 3;
 }
 
-.layout-svg-gap {
-  fill: url(#layout-gap-hatch);
-  stroke: var(--danger);
-}
-
 .layout-svg-joint {
   fill: var(--surface-2);
   stroke: var(--divider);

@@ -179,7 +179,7 @@ function buildLayoutSvgRects(result, orderedRows, rowStart) {
       const s4Piece = s4 && (seg.type === "full" || seg.type === "cut");
       const hoverKey = s4Piece ? (seg.long ? "long" : "short") : seg.type;
 
-      let segClass = seg.type === "gap" ? "layout-svg-gap" : seg.type === "joint" ? "layout-svg-joint"
+      let segClass = seg.type === "joint" ? "layout-svg-joint"
         : s4Piece ? (!seg.long ? "color-cut" : useS4Colors ? "color-s4l" : rowPalClasses[0])
         : getSegmentClass(seg, rowPalClasses);
       // A row left out of the job (the gypsum page) is drawn, but not as board.
@@ -313,7 +313,6 @@ export function LayoutVisualization({ result, hoveredType, setHoveredType, rowSt
   if (!svgIdRef.current) {
     svgIdRef.current = `layout-svg-${Math.random().toString(36).slice(2, 10)}`;
   }
-  const gapHatchId = `${svgIdRef.current}-gap-hatch`;
   const ripHatchId = `${svgIdRef.current}-rip-hatch`;
 
   /* Every hook this component has runs before the two early returns below,
@@ -574,10 +573,6 @@ export function LayoutVisualization({ result, hoveredType, setHoveredType, rowSt
             onClick={() => { setSelectedKey(null); setSelectedSourceId(null); }}
           >
             <defs>
-              <pattern id={gapHatchId} patternUnits="userSpaceOnUse" width="16" height="16">
-                <rect width="16" height="16" fill="color-mix(in srgb, var(--danger) 12%, transparent)" />
-                <path d="M0 16 L16 0" stroke="var(--danger)" strokeWidth="2" />
-              </pattern>
               {ripStrips.length > 0 && (() => {
                 /* Hatch pitch as a share of the drawing, so it reads the same on
                    a 1 m wall and a 10 m floor. */
@@ -595,7 +590,7 @@ export function LayoutVisualization({ result, hoveredType, setHoveredType, rowSt
               <rect key={r.key} x={r.x + chartX} y={r.y + chartY} width={r.w} height={r.h} className="layout-svg-row-bg" />
             ))}
             {rects.map(rect => {
-              const text = rect.type === "gap" ? `\u2205${Math.round(rect.seg.w)}` : String(rect.seg.label ?? Math.round(rect.seg.w));
+              const text = String(rect.seg.label ?? Math.round(rect.seg.w));
               /* Once the scale is measured (the gypsum page) a piece's number
                  is PIECE_LABEL_PX on screen on every drawing, and shows only
                  where it fits in its piece at that size. */
@@ -623,7 +618,6 @@ export function LayoutVisualization({ result, hoveredType, setHoveredType, rowSt
                   <rect
                     x={rect.x + chartX} y={rect.y + chartY} width={rect.w} height={rect.h}
                     className={`layout-svg-seg ${rect.segClass}${rect.isCarry ? " is-carry" : ""}${isHighlighted ? " is-highlighted" : ""}${isSelected ? " is-selected" : ""}`}
-                    style={rect.type === "gap" ? { fill: `url(#${gapHatchId})` } : undefined}
                     {...linkedHighlightProps(rect.hoverKey, hoveredType, setHoveredType, { toggleOnTap: false, hover: hoverable })}
                   >
                     <title>{`${rect.seg.size || `${Math.round(rect.seg.w)}mm`} - ${rect.type}${rect.sourceId ? ` (source: ${rect.sourceId})` : ""}`}</title>
@@ -787,7 +781,7 @@ export function LayoutPanel({ layout, result, hoveredType, isBest, setHoveredTyp
   const setOpen = isControlled ? setOpenProp : setOpenLocal;
   const unavailableReason = result.valid ? null : result.reason
     || (result.capped ? result.summaryRows[0]?.label : null)
-    || (result.rows.length ? "This layout leaves uncovered gaps." : "This layout cannot be calculated with these dimensions.");
+    || "This layout cannot be calculated with these dimensions.";
   return (
     <div id={"panel-" + layout.id} className={`sys-block${isOpen ? " sys-block-open" : ""}`}>
       <div className="sys-head">

@@ -72,7 +72,11 @@ const simulate = (W, H, PP, PL, offset, minJ, sys, useSymmetry = false, startOff
 	  if (ve > vs) {
 		const isFull = x >= 0 && x + PL <= W;
 		const cutW  = ve - vs;
-		const type  = isFull ? "full" : (cutW >= minJ ? "cut" : "gap");
+		// A part piece is cut from stock however short it is. `minJ` is the
+		// shortest offcut worth reusing, not the shortest piece allowed: it
+		// used to turn a short piece into an uncovered "gap" and fail the
+		// layout, though the piece is simply cut and laid.
+		const type  = isFull ? "full" : "cut";
 		let sourceId;
 		if (type === "cut") {
 		  activeSourceId = getSourceId(cutIndex++);
@@ -175,8 +179,6 @@ const sumSegWidth = (rows, type) =>
   Array.isArray(rows) ? rows.reduce((a, r) =>
     a + (Array.isArray(r.segs) ? r.segs.reduce((acc, s) => acc + (s.type === type ? s.w : 0), 0) : 0)
   , 0) : 0;
-const gapWidth = rows => sumSegWidth(rows, "gap");
-
 const jointWidth = rows => sumSegWidth(rows, "joint");
 
 function effectiveJointGaps(state) {
@@ -233,11 +235,12 @@ function simulateJointed(W, rowDefs, PL, offset, minJ, sys, horizontalGap, start
         const width = Math.min(PL, W - x);
         if (width <= 1e-7) break;
         const isFull = width >= PL - 1e-7;
-        const type = isFull ? "full" : (width >= minJ ? "cut" : "gap");
+        const type = isFull ? "full" : "cut";
         const sourceId = type === "cut" ? getSourceId(cutIndex++) : undefined;
         segs.push({ x, w: width, type, pid: isFull ? pid++ : undefined, sourceId });
         x += width;
-        if (type === "cut") {
+        // What is left of the panel is reused only if it is long enough to use.
+        if (type === "cut" && PL - width >= minJ) {
           nextRemainder = PL - width;
           nextSourceId = sourceId;
         }
@@ -282,11 +285,11 @@ function simulateJointed(W, rowDefs, PL, offset, minJ, sys, horizontalGap, start
         const width = Math.min(availableStock, W - x);
         if (width <= 1e-7) break;
         const isFull = skipped === 0 && width >= PL - 1e-7;
-        const type = isFull ? "full" : (width >= minJ ? "cut" : "gap");
+        const type = isFull ? "full" : "cut";
         const sourceId = type === "cut" ? getSourceId(cutIndex++) : undefined;
         segs.push({ x, w: width, type, pid: isFull ? pid++ : undefined, sourceId });
         x += width;
-        if (type === "cut" && width < availableStock - 1e-7) {
+        if (type === "cut" && width < availableStock - 1e-7 && availableStock - width >= minJ) {
           nextRemainder = availableStock - width;
           nextSourceId = sourceId;
         }
@@ -334,7 +337,7 @@ function buildStockPlan(rows, stockLength) {
   const panels = new Map();
   let whole = 0;
   rows.forEach((row, rowIndex) => row.segs.forEach((seg, segmentIndex) => {
-    if (seg.type === "gap" || seg.type === "joint") return;
+    if (seg.type === "joint") return;
     if (seg.type === "full" && !seg.sourceId) { whole++; return; }
     const id = seg.sourceId || `R${rowIndex + 1}-${segmentIndex + 1}`;
     seg.sourceId = id;
@@ -353,7 +356,7 @@ function buildStockPlan(rows, stockLength) {
 // longer stock (the user's call, 2026-11-10). Its sourceId is what puts it in
 // a cut panel, so a whole stock panel is still a full piece WITHOUT one.
 function allocateS4Stock(rows, stockLength) {
-  const pending = rows.flatMap(row => row.segs).filter(seg => seg.type !== "gap" && seg.type !== "joint" && seg.w < stockLength - 1e-7)
+  const pending = rows.flatMap(row => row.segs).filter(seg => seg.type !== "joint" && seg.w < stockLength - 1e-7)
     .sort((a, b) => b.w - a.w);
   const bins = [];
   for (const seg of pending) {
@@ -386,7 +389,7 @@ function findRippedRows(rows, materialWidth) {
     if (!(row.h < materialWidth - 1e-6)) return;
     row.ripped = true;
     ripped.push({ row: index, width: roundMm(row.h), off: roundMm(materialWidth - row.h),
-      pieces: row.segs.filter(seg => seg.type !== "joint" && seg.type !== "gap").length });
+      pieces: row.segs.filter(seg => seg.type !== "joint").length });
   });
   return ripped;
 }
@@ -556,16 +559,13 @@ function computeStandard(sh, sysNum, offset, palKey) {
   const stockPlan = buildStockPlan(rows, PPi);
   const stats = { ...makeStats(rows), stockPanels: stockPlan.panelsToBuy };
   const ripped = findRippedRows(rows, PLa);
-  const gaps = countSegs(rows, "gap");
   const offcuts = countSegs(rows, "offcut");
-  const totalGapWidth = gapWidth(rows);
   const horizontalJointTotal = jointWidth(rows);
   const verticalJointCount = rows.filter(row => row.jointAfter > 0).length;
   const verticalJointTotal = rows.reduce((total, row) => total + (row.jointAfter || 0), 0);
-  const valid = gaps === 0;
   const L = SUMMARY_LABELS.s1s2s3;
   return {
-	status: valid ? "ready" : "invalid", valid, rows, stats, stockPlan, ripped,
+	status: "ready", valid: true, rows, stats, stockPlan, ripped,
 	summaryRows: [
 	  { label: L.total,     value: stockPlan.panelsToBuy,                   unit: "pcs", hi: true },
 	  { label: L.placed,    value: stats.full + stats.cut + offcuts, unit: "pcs", hi: true },
@@ -573,17 +573,13 @@ function computeStandard(sh, sysNum, offset, palKey) {
 	  { label: L.cut,       value: stats.cut,                              unit: "pcs", hoverType: "cut" },
 	  { label: L.remainder, value: offcuts,                          unit: "pcs", hoverType: "offcut" },
 	  ...rippedSummaryRows(ripped),
-	  ...(gaps > 0 ? [
-	    { label: L.gaps,      value: gaps,                                   unit: "pcs", hoverType: "gap" },
-	    { label: L.gapWidth,  value: fmt.decimal(totalGapWidth),             unit: "mm",  hoverType: "gap" },
-	  ] : []),
 	  ...(hasJoints ? [
 	    { label: "Horizontal joint gap", value: fmt.decimal(joints.horizontal), unit: "mm", hoverType: "joint" },
 	    { label: "Horizontal joints total", value: fmt.decimal(horizontalJointTotal), unit: "mm", hoverType: "joint" },
 	    { label: "Vertical joint gap", value: fmt.decimal(joints.vertical), unit: "mm", hoverType: "joint" },
 	    { label: "Vertical joints total", value: fmt.decimal(verticalJointTotal), unit: "mm", hoverType: "joint" }
 	  ] : []),
-	  { label: valid ? L.status : L.statusInvalid, value: valid ? "Valid" : "Invalid", unit: "", hi: !valid, danger: !valid }
+	  { label: L.status, value: "Valid", unit: "" }
 	],
 	meta: { width: sW, visualization: "rows", palClasses: PAL_CLASSES[palKey], surfaceW: sh.W, surfaceH: sh.H, simW: sW, simH: sH, PPi: sh.PPi, PLa: sh.PLa, direction: sh.direction, hasJoints, horizontalGap: joints.horizontal, verticalGap: joints.vertical, verticalJointCount }
   };

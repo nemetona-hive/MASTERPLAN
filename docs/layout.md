@@ -94,9 +94,24 @@ Best layout = fewest total pieces among valid results.
 Pattern layouts have one shared **Gap** by default. Choosing **Separate** reveals
 horizontal and vertical values; hidden directional values do not affect the
 calculation. A joint consumes surface space between adjacent pieces, including
-between rows or columns, but is not an uncovered `gap` or a material piece.
+between rows or columns, but is not a material piece.
 The S1–S3 simulators retain the source ID of an offcut carried into the next row
 when joints are present, so both the preview and the cut list keep that chain.
+
+### Minimum usable length
+
+**Min usable length** (`sh.minJ`, default 100 mm, labelled "Min remainder"
+until 2026-12-06) is the shortest offcut worth reusing. A cut panel's leftover
+at least that long opens the next row; a shorter one is waste, and the next
+row starts on fresh stock. It applies the same way with and without joints.
+
+It never limits the pieces in the layout. A row that ends on a sliver shorter
+than it still gets that sliver, cut from a panel. It used to be drawn as an
+uncovered `gap` that made the layout **Invalid** ("Uncovered gaps — increase
+min remainder…"), though the piece is simply cut and laid; that path, its
+summary rows, the drawing's hatch and the cut list's gap warning are gone. A
+rule that moves joints so no piece falls under a minimum (Gypsum's
+`MIN_END_PIECE`) is a different feature and not part of Pattern Layouts.
 
 When the four required dimensions first become valid, the first valid layout
 tied for that best count opens automatically. This is a readiness transition,
@@ -119,7 +134,7 @@ Every `compute*` returns one of three shapes, and a caller that only looks at
 
 | Shape | When | Marker |
 |---|---|---|
-| A real layout | normal | `valid: true` (or `false` for uncovered gaps) |
+| A real layout | normal | `valid: true` |
 | `emptyLayoutResult()` | a dimension is zero or missing | `valid: false`, no summary rows |
 | `cappedLayoutResult()` | geometry exceeds `MAX_SIM_STEPS` (2000) pieces per axis | `valid: false`, `capped: true`, one danger summary row |
 
@@ -130,8 +145,8 @@ row count as a purchasable `0 pcs` result.
 The cap exists because `simulate`/`simulateS4` loop per piece and `s4Long` is
 unclamped in the UI, so a typo is an unbounded loop. Both simulators share
 `exceedsSimCap`, and `computeStandard`/`computeS4` check it up front — do not
-infer "capped" from an empty `rows`, because `countSegs([], "gap")` is `0`,
-which reads as a *valid* zero-panel layout. That was a real bug: the panel
+infer "capped" from an empty `rows`, because an empty layout once read as a
+*valid* zero-panel layout. That was a real bug: the panel
 showed "Valid" over nothing.
 
 `SheetSurfaceLayout` runs all four computes inside a `useMemo` keyed on `sh`.

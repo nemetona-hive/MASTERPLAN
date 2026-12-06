@@ -37,8 +37,7 @@ const KIND_LABEL = {
   full: "Full",
   cut: "Cut",
   offcut: "Offcut",
-  edge: "Edge",
-  gap: "Gap"
+  edge: "Edge"
 };
 
 /* The model has already rounded to a tenth, so `String` is the whole of the
@@ -54,7 +53,6 @@ function PieceRun({ pieces }) {
         <span key={i} className={`cut-piece cut-piece--${piece.kind}`}>
           {mm(piece.width)}
           {piece.panel && <span className="cut-ref">{piece.panel}</span>}
-          {piece.kind === "gap" && <span className="cut-ref">gap</span>}
         </span>
       ))}
     </span>
@@ -76,7 +74,7 @@ export function CutListSheet({ list }) {
 
   if (!list) return null;
 
-  const { surface, material, system, totals, gaps, panels, rows, ripped = [] } = list;
+  const { surface, material, system, totals, panels, rows, ripped = [] } = list;
   const ripPieces = ripped.reduce((n, r) => n + r.pieces, 0);
 
   return ReactDOM.createPortal(
@@ -111,13 +109,6 @@ export function CutListSheet({ list }) {
             {mm(r.width)} mm ({mm(r.off)} mm off each).
           </p>
         ))}
-        {gaps.count > 0 && (
-          <p className="doc-sheet-warn">
-            This layout leaves {gaps.count} {gaps.count === 1 ? "gap" : "gaps"} totalling{" "}
-            {mm(gaps.width)} mm. It does not fill the surface — check the minimum joint
-            before cutting to it.
-          </p>
-        )}
       </section>
 
       {panels.length > 0 && (

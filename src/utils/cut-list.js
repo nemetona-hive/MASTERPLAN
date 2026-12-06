@@ -80,7 +80,6 @@ const KINDS = {
   full: "full",
   cut: "cut",
   offcut: "offcut",
-  gap: "gap",
   edge: "edge"
 };
 
@@ -138,8 +137,6 @@ export function buildCutList(result, sh, layout) {
   const count = kind => rows.reduce(
     (total, row) => total + row.pieces.filter(p => p.kind === kind).length, 0);
 
-  const gaps = rows.flatMap(row => row.pieces.filter(p => p.kind === KINDS.gap));
-
   return {
     system: {
       id: layout && layout.id ? layout.id : null,
@@ -170,13 +167,6 @@ export function buildCutList(result, sh, layout) {
          piece is a full piece cut from longer stock, and counting it here
          would print more whole panels than are bought. */
       whole: plan.whole
-    },
-    /* A gap is a hole the layout could not fill, and it prints. A cut list that
-       quietly omitted them is a plan that does not fit the surface, carried to
-       a saw by somebody who had no way to know. */
-    gaps: {
-      count: gaps.length,
-      width: mm(gaps.reduce((total, piece) => total + piece.width, 0))
     },
     /* Rows narrower than the material, in sheet order: which row, the width
        its pieces are ripped to, what comes off each, and how many pieces. */

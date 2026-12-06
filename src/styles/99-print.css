@@ -273,8 +273,6 @@
 	.cut-piece--cut { border-color: #111; border-width: 1pt; font-weight: var(--fw-bold); }
 	.cut-piece--offcut { border-color: #111; border-style: dashed; }
 	.cut-piece--edge { border-color: #111; }
-	/* The one thing on the sheet that is a problem rather than a piece. */
-	.cut-piece--gap { border-color: #111; background: #eee; font-style: italic; }
 
 	.cut-ref {
 		font-size: 7pt;

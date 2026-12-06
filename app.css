@@ -4812,11 +4812,6 @@ input[type="range"]:focus-visible {
   stroke-width: 3;
 }
 
-.layout-svg-gap {
-  fill: url(#layout-gap-hatch);
-  stroke: var(--danger);
-}
-
 .layout-svg-joint {
   fill: var(--surface-2);
   stroke: var(--divider);
@@ -5202,8 +5197,6 @@ input[type="range"]:focus-visible {
 	.cut-piece--cut { border-color: #111; border-width: 1pt; font-weight: var(--fw-bold); }
 	.cut-piece--offcut { border-color: #111; border-style: dashed; }
 	.cut-piece--edge { border-color: #111; }
-
-	.cut-piece--gap { border-color: #111; background: #eee; font-style: italic; }
 
 	.cut-ref {
 		font-size: 7pt;

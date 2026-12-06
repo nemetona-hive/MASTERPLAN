@@ -65,13 +65,13 @@ describe("the printed cut list", () => {
     expect(rows[1].querySelector(".cut-piece--offcut").textContent).toContain("200");
   });
 
-  it("says so when the layout does not fill the surface", () => {
-    // A gap is a hole. A sheet that omitted it is a plan carried to a saw by
-    // somebody with no way to know it does not fit.
-    const gappy = { ...sh, minJ: 700 };
-    render(<CutListSheet list={buildCutList(computeS1(gappy), gappy, layout)} />);
-    expect(document.querySelector(".doc-sheet-warn").textContent)
-      .toMatch(/does not fill the surface/);
+  it("prints a piece too short to reuse the offcut of as a plain cut", () => {
+    // A long minimum usable length wastes the offcuts; it never leaves a hole.
+    const short = { ...sh, minJ: 700 };
+    render(<CutListSheet list={buildCutList(computeS1(short), short, layout)} />);
+    expect(document.querySelector(".doc-sheet-warn")).toBeNull();
+    expect(document.querySelectorAll(".cut-table--rows .cut-piece--offcut")).toHaveLength(0);
+    expect(document.querySelectorAll(".cut-table--rows .cut-piece--cut").length).toBeGreaterThan(0);
   });
 
   it("draws the layout with the viz-card the page uses", () => {

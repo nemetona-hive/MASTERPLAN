@@ -406,10 +406,7 @@ const SUMMARY_LABELS = {
     remainder: "Remainder from prev",
     total: "Material pieces (full length)",
     placed: "Total panels placed",
-    gaps: "Uncovered gaps",
-    gapWidth: "Gap width total",
-    status: "Status",
-    statusInvalid: "Uncovered gaps \u2014 increase min remainder or adjust panel size."
+    status: "Status"
   },
   s4: {
     full: "Full panels",

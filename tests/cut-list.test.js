@@ -130,14 +130,15 @@ describe("the cut list model", () => {
     });
   });
 
-  it("prints the gaps rather than hiding them", () => {
-    /* A gap is a hole the layout could not fill. Omitting it makes the sheet a
-       plan that does not fit the surface, carried to a saw by somebody with no
-       way to know. minJ high enough forces one. */
-    const gappy = sheet({ minJ: 700 });
-    const list = buildCutList(compute(gappy), gappy, layout);
-    expect(list.gaps.count).toBeGreaterThan(0);
-    expect(list.gaps.width).toBeGreaterThan(0);
+  it("cuts each short piece from its own panel when its leftover is too short to use", () => {
+    /* Each row ends on a 600 piece, leaving 200 of an 800 panel. Under a
+       minimum usable length of 700 that 200 is waste: nothing is carried, and
+       each panel yields one piece. */
+    const short = sheet({ minJ: 700 });
+    const list = buildCutList(compute(short), short, layout);
+    const kinds = new Set(list.rows.flatMap(row => row.pieces.map(p => p.kind)));
+    expect([...kinds].sort()).toEqual(["cut", "full"]);
+    expect(list.panels.every(panel => panel.pieces.length === 1 && panel.waste === 200)).toBe(true);
   });
 });
 

@@ -177,17 +177,26 @@ describe("simulate", () => {
     }
   });
 
-  it("calls a piece below the minimum joint a gap, not a cut", () => {
-    // minJ is the smallest offcut worth laying; anything shorter is a hole.
+  it("cuts a piece shorter than the minimum usable length rather than leaving a hole", () => {
+    // 2500 in 1200s ends row 1 on a 100 piece, under minJ 200. It is still
+    // cut from a panel and laid; minJ only decides whether an offcut is reused.
+    // It used to be an uncovered "gap" that failed the whole layout.
     const rows = simulate(2500, 600, 300, 1200, 0, 200, 1);
-    const kinds = new Set(rows.flatMap(r => r.segs.map(s => s.type)));
-    expect(kinds.has("gap") || kinds.has("cut")).toBe(true);
     for (const row of rows) {
-      for (const seg of row.segs) {
-        if (seg.type === "gap") expect(seg.w).toBeLessThan(200);
-        if (seg.type === "cut") expect(seg.w).toBeGreaterThanOrEqual(200);
-      }
+      expect(row.segs.some(s => s.type === "gap")).toBe(false);
+      expect(totalWidth(row)).toBeCloseTo(2500, 6);
     }
+    expect(rows[0].segs.at(-1)).toMatchObject({ w: 100, type: "cut" });
+    // Its 1100 leftover is long enough to use, so it opens row 2.
+    expect(rows[1].segs[0]).toMatchObject({ w: 1100, type: "offcut", sourceId: rows[0].segs.at(-1).sourceId });
+  });
+
+  it("throws away an offcut shorter than the minimum usable length", () => {
+    // The same 1100 leftover under minJ 1150 is waste, so row 2 starts on a
+    // fresh panel.
+    const rows = simulate(2500, 600, 300, 1200, 0, 1150, 1);
+    expect(rows[1].segs[0].type).toBe("full");
+    expect(rows[1].segs.some(s => s.type === "offcut")).toBe(false);
   });
 });
 
@@ -392,16 +401,29 @@ describe("computeS3", () => {
     expect(capped.summaryRows[0].danger).toBe(true);
   });
 
-  it("names the invalid status from config rather than inline", () => {
-    // minJ above the surface width turns every part piece into a gap, which is
-    // what makes a layout invalid. The label has to come from SUMMARY_LABELS so
-    // the wording lives with the others.
-    const invalid = computeS3({ ...sheet, minJ: 99999 });
-    expect(invalid.valid).toBe(false);
-    const status = invalid.summaryRows.at(-1);
-    expect(status.value).toBe("Invalid");
-    expect(status.danger).toBe(true);
-    expect(status.label).toBe(SUMMARY_LABELS.s1s2s3.statusInvalid);
+  it("stays valid however long the minimum usable length is", () => {
+    // minJ above the surface width only means no offcut is ever reused: every
+    // part piece comes from a fresh panel, and the surface is still covered.
+    const result = computeS3({ ...sheet, minJ: 99999 });
+    expect(result.valid).toBe(true);
+    expect(countSegs(result.rows, "gap")).toBe(0);
+    expect(countSegs(result.rows, "offcut")).toBe(0);
+    expect(result.summaryRows.some(r => r.danger)).toBe(false);
+    expect(result.summaryRows.at(-1)).toMatchObject({ label: SUMMARY_LABELS.s1s2s3.status, value: "Valid" });
+    expect(result.stats.stockPanels).toBeGreaterThan(computeS3(sheet).stats.stockPanels);
+  });
+
+  it("applies the minimum usable length to offcuts when joints are set", () => {
+    // 2500 in 1200s with 2 mm joints ends each row on a 96 piece and leaves
+    // 1104 of its panel. Reused under minJ 100, waste under minJ 1150.
+    const jointed = { W: 2500, H: 600, PPi: 1200, PLa: 300, direction: "H", offset: 0.5, startOff: 0, gap: 2 };
+    for (const compute of [computeS1, computeS2, computeS3]) {
+      const kept = compute({ ...jointed, minJ: 100 });
+      const dropped = compute({ ...jointed, minJ: 1150 });
+      expect(kept.valid && dropped.valid).toBe(true);
+      expect(countSegs(kept.rows, "offcut")).toBeGreaterThan(0);
+      expect(countSegs(dropped.rows, "offcut")).toBe(0);
+    }
   });
 
   it("counts each offcut once in the placed total", () => {
