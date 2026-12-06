@@ -1,5 +1,12 @@
 import { React, ReactDOM } from "../react-globals.js";
 import { DocHead } from "./DocHead.jsx";
+import { LayoutVisualization } from "../Visualization.jsx";
+
+/* The drawing's page turns landscape when the drawing is wider than this.
+   It is where the two fit the same: the printable box is about 172 × 250 mm
+   upright and 259 × 164 mm on its side (99-print.css, .cut-drawing), and
+   164 × r passes 172 at r ≈ 1.05. Past it, landscape draws it larger. */
+const LANDSCAPE_RATIO = 1.05;
 
 /**
  * The cut list as a printed document.
@@ -55,9 +62,22 @@ function PieceRun({ pieces }) {
 }
 
 export function CutListSheet({ list }) {
+  const drawingRef = React.useRef(null);
+  const [landscape, setLandscape] = React.useState(false);
+  const drawing = list && list.drawing;
+  /* Read off the drawing's own viewBox rather than worked out again from the
+     layout: the label margins are part of its shape, and only the component
+     that draws them knows how wide they came out. */
+  React.useLayoutEffect(() => {
+    const box = drawingRef.current?.querySelector("svg.viz-svg")?.getAttribute("viewBox");
+    const [, , w, h] = (box || "").split(/\s+/).map(Number);
+    setLandscape(w > 0 && h > 0 && w / h > LANDSCAPE_RATIO);
+  }, [drawing]);
+
   if (!list) return null;
 
-  const { surface, material, system, totals, gaps, panels, rows } = list;
+  const { surface, material, system, totals, gaps, panels, rows, ripped = [] } = list;
+  const ripPieces = ripped.reduce((n, r) => n + r.pieces, 0);
 
   return ReactDOM.createPortal(
     <div className="doc-sheet">
@@ -77,10 +97,20 @@ export function CutListSheet({ list }) {
           <div><dt>Panels to cut</dt><dd>{panels.length}</dd></div>
           {/* The figure somebody orders against. An offcut is deliberately not
               in it: it is the other half of a panel already counted. */}
+          {ripPieces > 0 && <div><dt>Pieces to rip</dt><dd>{ripPieces}</dd></div>}
           <div className="doc-sheet-fact--lead">
             <dt>Panels to buy</dt><dd>{totals.panelsToBuy}</dd>
           </div>
         </dl>
+        {/* A row narrower than the material: the saw has a second job on it,
+            along the length, and nothing else on the sheet would say so. */}
+        {ripped.map(r => (
+          <p key={r.row} className="doc-sheet-rip">
+            Row {r.row} is {mm(r.width)} mm wide, narrower than the {mm(material.width)} mm
+            material: rip its {r.pieces} {r.pieces === 1 ? "piece" : "pieces"} to{" "}
+            {mm(r.width)} mm ({mm(r.off)} mm off each).
+          </p>
+        ))}
         {gaps.count > 0 && (
           <p className="doc-sheet-warn">
             This layout leaves {gaps.count} {gaps.count === 1 ? "gap" : "gaps"} totalling{" "}
@@ -108,7 +138,10 @@ export function CutListSheet({ list }) {
                 <tr key={panel.id}>
                   <td className="cut-ref-cell">{panel.id}</td>
                   <td>{panel.pieces.map((piece, index) => (
-                    <div key={index}>{mm(piece.width)} mm → Row {piece.row}</div>
+                    <div key={index}>
+                      {mm(piece.width)} mm → Row {piece.row}
+                      {piece.ripTo !== null && <span className="cut-rip-note">, rip to {mm(piece.ripTo)}</span>}
+                    </div>
                   ))}</td>
                   <td>{panel.waste > 0 ? mm(panel.waste) : "—"}</td>
                 </tr>
@@ -132,7 +165,12 @@ export function CutListSheet({ list }) {
             {rows.map(row => (
               <tr key={row.number}>
                 <td className="cut-ref-cell">{row.number}</td>
-                <td><PieceRun pieces={row.pieces} /></td>
+                <td>
+                  <PieceRun pieces={row.pieces} />
+                  {row.ripTo !== null && (
+                    <span className="cut-rip-note">All pieces ripped to {mm(row.ripTo)} mm wide</span>
+                  )}
+                </td>
               </tr>
             ))}
           </tbody>
@@ -143,6 +181,18 @@ export function CutListSheet({ list }) {
           ))}
         </p>
       </section>
+
+      {/* The viz-card itself, not a print copy of it: same component, same
+          classes, so the page and its paper show one drawing. No hover or
+          expand handlers — a printout has nothing to point at. Last, on a
+          page of its own, scaled to fill it (99-print.css). */}
+      {drawing && drawing.result && (
+        <section ref={drawingRef}
+          className={`doc-sheet-block cut-drawing${landscape ? " cut-drawing--landscape" : ""}`}>
+          <h2 className="doc-sheet-h2">Layout</h2>
+          <LayoutVisualization result={drawing.result} rowStart={drawing.rowStart} alwaysShowLabels />
+        </section>
+      )}
     </div>,
     document.body
   );

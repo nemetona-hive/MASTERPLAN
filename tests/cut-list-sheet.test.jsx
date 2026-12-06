@@ -74,6 +74,42 @@ describe("the printed cut list", () => {
       .toMatch(/does not fill the surface/);
   });
 
+  it("draws the layout with the viz-card the page uses", () => {
+    /* The same component as the screen, so paper and page cannot show two
+       different drawings of one job. */
+    render(<CutListSheet list={list()} />);
+    const drawing = document.querySelector(".doc-sheet .cut-drawing");
+    expect(drawing.querySelector(".doc-sheet-h2").textContent).toBe("Layout");
+    expect(drawing.querySelector(".viz-card svg.viz-svg")).not.toBeNull();
+    expect(drawing.querySelectorAll(".layout-svg-row-label")[0].textContent).toBe("R1");
+    expect(drawing.querySelector(".viz-expand-btn")).toBeNull();
+  });
+
+  it("puts the drawing last, on a page turned to suit its shape", () => {
+    // 3000 × 2400 in rows: wider than tall, so the page turns landscape.
+    render(<CutListSheet list={list()} />);
+    const sections = [...document.querySelectorAll(".doc-sheet > section")];
+    expect(sections.at(-1).classList.contains("cut-drawing")).toBe(true);
+    expect(sections.at(-1).classList.contains("cut-drawing--landscape")).toBe(true);
+  });
+
+  it("keeps the page upright for a drawing taller than wide", () => {
+    const tall = { ...sh, W: 1080, H: 4700 };
+    render(<CutListSheet list={buildCutList(computeS1(tall), tall, layout)} />);
+    const drawing = document.querySelector(".cut-drawing");
+    expect(drawing.classList.contains("cut-drawing--landscape")).toBe(false);
+  });
+
+  it("tells the saw to rip a row narrower than the material", () => {
+    const narrow = { ...sh, H: 2100 };
+    render(<CutListSheet list={buildCutList(computeS1(narrow), narrow, layout)} />);
+    expect(document.querySelector(".doc-sheet-rip").textContent)
+      .toMatch(/Row 4 is 300 mm wide.*rip its 4 pieces to 300 mm \(300 mm off each\)/);
+    const rows = document.querySelectorAll(".cut-table--rows tbody tr");
+    expect(rows[3].querySelector(".cut-rip-note").textContent).toContain("300 mm");
+    expect(rows[0].querySelector(".cut-rip-note")).toBeNull();
+  });
+
   it("carries no warning when the layout is sound", () => {
     render(<CutListSheet list={list()} />);
     expect(document.querySelector(".doc-sheet-warn")).toBeNull();

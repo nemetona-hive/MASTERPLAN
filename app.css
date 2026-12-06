@@ -4724,8 +4724,8 @@ input[type="range"]:focus-visible {
 
 .viz-card {
   margin-top: var(--sp-3);
-  display: flex;
-  flex-direction: column;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
   gap: var(--sp-2);
 }
 
@@ -4737,8 +4737,9 @@ input[type="range"]:focus-visible {
   box-shadow: 0 2px 12px rgba(0,0,0,0.28), inset 0 1px 0 rgba(255,255,255,0.04);
 }
 
-.viz-body { display: flex; align-items: stretch; gap: var(--sp-2); }
-.viz-frame { position: relative; flex: 1; }
+.viz-body { display: contents; }
+
+.viz-frame { position: relative; justify-self: stretch; }
 .viz-svg { display: block; width: 100%; height: 100%; border-radius: 8px; }
 
 .viz-seg.is-linked { cursor: pointer; }
@@ -4759,6 +4760,7 @@ input[type="range"]:focus-visible {
 .viz-legend-icon--upright { writing-mode: horizontal-tb; }
 
 .viz-legends {
+  grid-column: 1;
   display: flex;
   justify-content: center;
   align-items: center;
@@ -4852,6 +4854,34 @@ input[type="range"]:focus-visible {
   opacity: 0.65;
   pointer-events: none;
   vector-effect: non-scaling-stroke;
+}
+
+.layout-svg-rip {
+  stroke: none;
+  pointer-events: all;
+}
+.layout-svg-rip-ground { fill: color-mix(in srgb, var(--warning) 10%, transparent); }
+.layout-svg-rip-hatch { stroke: color-mix(in srgb, var(--warning) 55%, transparent); }
+
+.layout-svg-rip-panel {
+  fill: none;
+  stroke: var(--warning);
+  stroke-width: 1.5;
+  vector-effect: non-scaling-stroke;
+  pointer-events: none;
+}
+.layout-svg-rip-line {
+  stroke: var(--warning);
+  stroke-width: 1;
+  stroke-dasharray: 4 3;
+  vector-effect: non-scaling-stroke;
+  pointer-events: none;
+}
+.layout-svg-rip-label {
+  pointer-events: none;
+  fill: var(--warning);
+  font-family: var(--mono);
+  font-weight: var(--fw-semi);
 }
 
 .layout-svg-label {
@@ -5072,6 +5102,21 @@ input[type="range"]:focus-visible {
 		font-size: 8.5pt;
 	}
 
+	.doc-sheet-rip {
+		margin: 3mm 0 0;
+		padding: 1mm 3mm;
+		border-left: 2pt solid #111;
+		font-size: 8.5pt;
+	}
+
+	.cut-rip-note { font-weight: var(--fw-bold); }
+
+	.cut-table--rows .cut-rip-note {
+		display: block;
+		margin-top: 0.8mm;
+		font-size: 8pt;
+	}
+
 	.doc-sheet-facts {
 		display: flex;
 		flex-wrap: wrap;
@@ -5164,6 +5209,73 @@ input[type="range"]:focus-visible {
 		font-size: 7pt;
 		font-weight: var(--fw-bold);
 		color: #555;
+	}
+
+	@page cut-drawing-landscape {
+		size: A4 landscape;
+		margin: 8mm;
+	}
+
+	.cut-drawing {
+		break-before: page;
+		margin-bottom: 0;
+		container-type: size;
+		height: 272mm;
+		display: flex;
+		flex-direction: column;
+	}
+
+	.cut-drawing--landscape {
+		page: cut-drawing-landscape;
+		height: 186mm;
+	}
+
+	.cut-drawing .viz-card {
+		margin-top: 0;
+		flex: 1;
+		grid-template-columns: auto auto;
+		justify-content: center;
+		align-content: center;
+	}
+
+	.cut-drawing .viz-frame {
+		width: min(100cqw - 10mm, (100cqh - 16mm) * var(--viz-ratio));
+
+		max-height: none !important;
+	}
+
+	.cut-drawing .viz-card svg {
+		background: none;
+		border: 0;
+		border-radius: 0;
+		box-shadow: none;
+	}
+
+	.cut-drawing .layout-svg-row-bg {
+		fill: none;
+		stroke: none;
+	}
+
+	.cut-drawing .layout-svg-row-label { fill: #444; }
+
+	.cut-drawing .layout-svg-rip-ground { fill: #fff; }
+	.cut-drawing .layout-svg-rip-hatch { stroke: #999; }
+	.cut-drawing .layout-svg-rip-line { stroke: #111; stroke-width: 0.5pt; }
+	.cut-drawing .layout-svg-rip-panel { stroke: #111; stroke-width: 0.75pt; }
+	.cut-drawing .layout-svg-rip-label { fill: #111; }
+
+	.cut-drawing .layout-svg-label { display: inline !important; }
+
+	.cut-drawing .viz-legend-v-text,
+	.cut-drawing .viz-legend-h,
+	.cut-drawing .viz-legend-h span {
+		color: #444;
+		font-size: 8pt;
+	}
+
+	.cut-drawing .viz-legend-icon {
+		color: #111;
+		font-size: 8pt;
 	}
 
 	.doc-sheet-strong {

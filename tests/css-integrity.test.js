@@ -87,8 +87,11 @@ describe("stylesheet integrity", () => {
        that is wrong just hides the typo this test exists to catch.
 
        --i  the cloned shape's index in the wordmark, written by LogoLayer
-            (App.jsx) so the molten-lift stagger has something to multiply. */
-    const FROM_MARKUP = new Set(["--i"]);
+            (App.jsx) so the molten-lift stagger has something to multiply.
+       --viz-ratio  the layout drawing's own width ÷ height, written on its
+            frame by LayoutVisualization so the printed cut list can size
+            the drawing to fill the page (99-print.css). */
+    const FROM_MARKUP = new Set(["--i", "--viz-ratio"]);
     for (const name of FROM_MARKUP) defined.add(name);
     expect([...used].filter(v => !defined.has(v))).toEqual([]);
   });

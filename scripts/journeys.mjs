@@ -84,7 +84,9 @@ try {
   const pdf = await page.pdf({ path: path.join(output, "multipage-cut-list.pdf"), preferCSSPageSize: true });
   const pdfPages = (pdf.toString("latin1").match(/\/Type \/Page\b/g) || []).length;
   check(pdfPages > 1, "Long cut list produces multiple PDF pages");
-  check(pdfPages === 3, `Long cut list avoids a trailing blank page (got ${pdfPages})`);
+  // Three pages of tables, then the layout drawing on a page of its own. A
+  // fifth would be the blank page the drawing's page-tall section risks.
+  check(pdfPages === 4, `Long cut list avoids a trailing blank page (got ${pdfPages})`);
 
   let jobDimensionSaves = 0;
   await page.route("**/api/save-defaults", route => {

@@ -140,3 +140,38 @@ describe("the cut list model", () => {
     expect(list.gaps.width).toBeGreaterThan(0);
   });
 });
+
+describe("a row narrower than the material", () => {
+  /* 2100 high in 600 rows: three full rows and a 300 row. Every piece in the
+     last row is ripped along its length to 300, with 300 off each. */
+  const narrow = sheet({ H: 2100 });
+
+  it("is found by the simulation and named in the summary", () => {
+    const result = compute(narrow);
+    expect(result.ripped).toEqual([{ row: 3, width: 300, off: 300, pieces: 4 }]);
+    expect(result.rows[3].ripped).toBe(true);
+    const labels = result.summaryRows.map(r => `${r.label}: ${r.value}`);
+    expect(labels).toContain("Ripped row width: 300");
+    expect(labels).toContain("Pieces to rip: 4");
+  });
+
+  it("is absent when the rows divide the surface exactly", () => {
+    const result = compute(sheet());
+    expect(result.ripped).toEqual([]);
+    expect(result.summaryRows.some(r => r.hoverType === "ripped")).toBe(false);
+  });
+
+  it("follows the printed row order and marks its pieces in both tables", () => {
+    const list = buildCutList(compute(narrow), narrow, layout);
+    expect(list.ripped).toEqual([{ row: 4, width: 300, off: 300, pieces: 4 }]);
+    expect(list.rows[3].ripTo).toBe(300);
+    expect(list.rows[0].ripTo).toBeNull();
+    const toRowFour = list.panels.flatMap(p => p.pieces).filter(p => p.row === 4);
+    expect(toRowFour.length).toBeGreaterThan(0);
+    expect(toRowFour.every(p => p.ripTo === 300)).toBe(true);
+
+    // Started from the bottom, the narrow row is printed first.
+    const fromBottom = { ...narrow, rowStart: "bottom" };
+    expect(buildCutList(compute(fromBottom), fromBottom, layout).ripped[0].row).toBe(1);
+  });
+});

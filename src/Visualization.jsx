@@ -145,13 +145,20 @@ function buildLayoutSvgRects(result, orderedRows, rowStart) {
   let visualCursor = 0;
   const rects = [];
   const rowRects = [];
+  const ripStrips = [];
 
   orderedRows.forEach(({ row, idx }) => {
     const rowSize = Number.isFinite(row.h) && row.h > 0 ? row.h : 1;
     // Standard Lane Rule: Each row gets a full panel-width lane for readability/labels.
     // `exactRows` (the gypsum page) opts out: a ripped last lane is drawn at
     // its real width, so the drawing is the wall to scale.
-    const visualRowSize = hasJoints || exactRows ? rowSize : (!isV ? stdRowH : rowSize);
+    /* A row narrower than the material (`row.ripped`, from the simulation)
+       keeps a full material-width lane in either direction, and the part of
+       the lane its pieces do not fill is the strip ripped off them — drawn as
+       hatched waste beyond the surface edge (the user's pick, 2026-12-06). */
+    const ripOff = row.ripped && !exactRows && PLa > rowSize ? PLa - rowSize : 0;
+    const visualRowSize = ripOff > 0 ? PLa
+      : hasJoints || exactRows ? rowSize : (!isV ? stdRowH : rowSize);
 
     rowRects.push({
       x: isV ? visualCursor : 0,
@@ -205,6 +212,26 @@ function buildLayoutSvgRects(result, orderedRows, rowStart) {
       rects.push(rect);
     });
 
+    if (ripOff > 0) {
+      /* The pieces sit at the lane's start, or its end when rows start from
+         the bottom; the strip takes the other side, past the surface edge. */
+      const at = visualCursor + (rowStart === "bottom" ? 0 : rowSize);
+      ripStrips.push({
+        key: `rip-${idx}`, rowIndex: idx, off: ripOff, width: rowSize, full: PLa,
+        x: isV ? at : 0, y: isV ? 0 : at,
+        w: isV ? ripOff : canvasW, h: isV ? canvasW : ripOff,
+        /* The rip line: the edge between the strip and the pieces. */
+        edge: rowStart === "bottom" ? at + ripOff : at,
+        /* Each piece's whole panel, the full material width across the lane:
+           the piece and the part of the strip that comes off it, outlined as
+           the one board it starts as. */
+        panels: row.segs.filter(seg => seg.type !== "joint" && seg.type !== "gap").map(seg => ({
+          x: isV ? visualCursor : seg.x, y: isV ? seg.x : visualCursor,
+          w: isV ? PLa : seg.w, h: isV ? seg.w : PLa
+        }))
+      });
+    }
+
     if (row.jointAfter > 0) {
       rects.push({
         key: `row-joint-${idx}`,
@@ -241,9 +268,13 @@ function buildLayoutSvgRects(result, orderedRows, rowStart) {
   if (yOffset > 0) {
     rects.forEach(r => { r.y += yOffset; });
     rowRects.forEach(r => { r.y += yOffset; });
+    ripStrips.forEach(r => {
+      r.y += yOffset; r.edge += yOffset;
+      r.panels.forEach(p => { p.y += yOffset; });
+    });
   }
 
-  return { rects, rowRects, vW, vH, yOffset };
+  return { rects, rowRects, ripStrips, vW, vH, yOffset };
 }
 
 // ── LayoutVisualization (rewritten from scratch) ──────────────────────────────
@@ -283,6 +314,7 @@ export function LayoutVisualization({ result, hoveredType, setHoveredType, rowSt
     svgIdRef.current = `layout-svg-${Math.random().toString(36).slice(2, 10)}`;
   }
   const gapHatchId = `${svgIdRef.current}-gap-hatch`;
+  const ripHatchId = `${svgIdRef.current}-rip-hatch`;
 
   /* Every hook this component has runs before the two early returns below,
      and has to stay that way.
@@ -315,7 +347,7 @@ export function LayoutVisualization({ result, hoveredType, setHoveredType, rowSt
   [result.rows, rowStart]);
 
   // Build rects in SVG coordinate space
-  const { rects, rowRects, vW, vH } = React.useMemo(
+  const { rects, rowRects, ripStrips, vW, vH } = React.useMemo(
     () => buildLayoutSvgRects(result, orderedRows, rowStart),
     [result, orderedRows, rowStart]
   );
@@ -430,7 +462,8 @@ export function LayoutVisualization({ result, hoveredType, setHoveredType, rowSt
     `${result.rows.length} ${result.rows.length === 1 ? "row" : "rows"} running ${isV ? "vertically" : "horizontally"}`,
     isS4
       ? `${rects.filter(r => r.hoverKey === "long").length} long and ${rects.filter(r => r.hoverKey === "short").length} short pieces`
-      : `${result.stats.full} full and ${result.stats.cut} cut pieces`
+      : `${result.stats.full} full and ${result.stats.cut} cut pieces`,
+    ...ripStrips.map(s => `row ${s.rowIndex + 1} ripped to ${Math.round(s.width)} mm`)
   ].join(", ") + ".";
 
   const showSegmentText = alwaysShowLabels || result.rows.length <= 10;
@@ -522,8 +555,10 @@ export function LayoutVisualization({ result, hoveredType, setHoveredType, rowSt
   return (
     <div className="viz-card">
       <div className="viz-body">
-        {/* Shape and cap are the drawing's own, so they stay inline. */}
-        <div className="viz-frame" style={{ aspectRatio, maxHeight: `${maxHeight}px` }}>
+        {/* Shape and cap are the drawing's own, so they stay inline.
+            --viz-ratio repeats the shape for CSS that sizes the frame from
+            it: the printed cut list fits it to the page with it. */}
+        <div className="viz-frame" style={{ aspectRatio, "--viz-ratio": aspectRatio, maxHeight: `${maxHeight}px` }}>
           {onLargePreview && (
             <button type="button" className="viz-expand-btn ctl-icon" onClick={() => onLargePreview()} title={alwaysShowLabels ? "Close large preview" : "Open large preview"}>
               <Icon name={alwaysShowLabels ? "minimize" : "maximize"} />
@@ -543,6 +578,18 @@ export function LayoutVisualization({ result, hoveredType, setHoveredType, rowSt
                 <rect width="16" height="16" fill="color-mix(in srgb, var(--danger) 12%, transparent)" />
                 <path d="M0 16 L16 0" stroke="var(--danger)" strokeWidth="2" />
               </pattern>
+              {ripStrips.length > 0 && (() => {
+                /* Hatch pitch as a share of the drawing, so it reads the same on
+                   a 1 m wall and a 10 m floor. */
+                const pitch = Math.max(vW, vH) / 110;
+                return (
+                  <pattern id={ripHatchId} patternUnits="userSpaceOnUse" width={pitch} height={pitch}
+                    patternTransform="rotate(45)">
+                    <rect width={pitch} height={pitch} className="layout-svg-rip-ground" />
+                    <line x1="0" y1="0" x2="0" y2={pitch} strokeWidth={pitch * 0.22} className="layout-svg-rip-hatch" />
+                  </pattern>
+                );
+              })()}
             </defs>
             {rowRects.map(r => (
               <rect key={r.key} x={r.x + chartX} y={r.y + chartY} width={r.w} height={r.h} className="layout-svg-row-bg" />
@@ -553,7 +600,10 @@ export function LayoutVisualization({ result, hoveredType, setHoveredType, rowSt
                  is PIECE_LABEL_PX on screen on every drawing, and shows only
                  where it fits in its piece at that size. */
               const pieceFs = pxPerUnit ? PIECE_LABEL_PX / pxPerUnit : null;
-              const isHighlighted = hoveredType && rect.hoverKey === hoveredType;
+              /* "ripped" (the summary's ripped-row lines) lights every piece
+                 in a row narrower than the material, whatever its type. */
+              const isHighlighted = hoveredType && (rect.hoverKey === hoveredType
+                || (hoveredType === "ripped" && rect.row.ripped && rect.type !== "joint"));
               const isSelected = selectedKey === rect.key || (selectedSourceId && rect.sourceId === selectedSourceId);
               /* A piece whose middle is inside an opening keeps its label to
                  itself: the opening's own label sits there, over it. */
@@ -586,6 +636,46 @@ export function LayoutVisualization({ result, hoveredType, setHoveredType, rowSt
                           otherwise its length along the row. */}
                       {text}
                     </text>
+                  )}
+                </g>
+              );
+            })}
+            {/* The strip ripped off each piece of a narrow row: hatched waste
+                beyond the surface edge, behind a dashed rip line. */}
+            {ripStrips.map(strip => {
+              const x = strip.x + chartX, y = strip.y + chartY;
+              /* The text sits in the longest panel's share of the strip, so no
+                 panel border runs through it. */
+              const widest = strip.panels.reduce((a, b) => ((isV ? b.h : b.w) > (isV ? a.h : a.w) ? b : a),
+                strip.panels[0] || { x: strip.x, y: strip.y, w: strip.w, h: strip.h });
+              const along = isV ? widest.h : widest.w;
+              const fs = Math.min(strip.off * 0.7, Math.max(vW, vH) * 0.022);
+              const long = `rip off ${Math.round(strip.off)} \u2014 row ${Math.round(strip.width)} of ${Math.round(strip.full)}`;
+              const short = `rip off ${Math.round(strip.off)}`;
+              const fitsText = t => t.length * fs * 0.62 < along * 0.9;
+              // Below about 1.2% of the drawing the text is a smudge, not a word: the
+              // hatch and the rip line still say it, and the summary gives the figure.
+              const text = fs < Math.max(vW, vH) * 0.012 ? null : fitsText(long) ? long : fitsText(short) ? short : null;
+              const cx = isV ? x + strip.w / 2 : widest.x + chartX + widest.w / 2;
+              const cy = isV ? widest.y + chartY + widest.h / 2 : y + strip.h / 2;
+              const edge = strip.edge + (isV ? chartX : chartY);
+              return (
+                <g key={strip.key}>
+                  <rect x={x} y={y} width={strip.w} height={strip.h} className="layout-svg-rip"
+                    style={{ fill: `url(#${ripHatchId})` }}>
+                    <title>{`Row ${strip.rowIndex + 1}: ${Math.round(strip.off)} mm ripped off each piece, leaving ${Math.round(strip.width)} of ${Math.round(strip.full)} mm`}</title>
+                  </rect>
+                  {strip.panels.map((p, i) => (
+                    <rect key={i} x={p.x + chartX} y={p.y + chartY} width={p.w} height={p.h}
+                      className="layout-svg-rip-panel" />
+                  ))}
+                  <line className="layout-svg-rip-line"
+                    x1={isV ? edge : x} x2={isV ? edge : x + strip.w}
+                    y1={isV ? y : edge} y2={isV ? y + strip.h : edge} />
+                  {text && (
+                    <text x={cx} y={cy} textAnchor="middle" dominantBaseline="central"
+                      className="layout-svg-rip-label" style={{ fontSize: fs }}
+                      transform={isV ? `rotate(-90 ${cx} ${cy})` : undefined}>{text}</text>
                   )}
                 </g>
               );

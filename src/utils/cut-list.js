@@ -24,7 +24,8 @@
  *
  * ── What a cut list is for ────────────────────────────────────────────────
  *
- * Not a picture of the layout: the app already draws one. It is the two
+ * The sheet does carry the layout picture (`drawing`, the viz-card drawn as it
+ * is on screen), but that is orientation, not the point. The point is the two
  * questions somebody standing at a saw actually has.
  *
  *   Which pieces go in which row, in order?      -> `rows`
@@ -101,10 +102,15 @@ export function buildCutList(result, sh, layout) {
      drawing down — never the simulation's array index, which runs bottom-up
      when the pattern starts there. `sourceRow` keeps the original index so a
      reader comparing against the app can find the same row. */
+  /* Rows narrower than the material, as the simulation found them
+     (`result.ripped`): each piece in one is ripped along its length to the
+     row's width. Keyed by the simulation's row index. */
+  const ripBySource = new Map((result.ripped || []).map(r => [r.row, r]));
   const rows = ordered.map(({ row, idx }, position) => ({
     number: position + 1,
     sourceRow: idx,
     height: row.h === undefined ? null : mm(row.h),
+    ripTo: ripBySource.has(idx) ? mm(ripBySource.get(idx).width) : null,
     pieces: (row.segs || []).filter(seg => seg.type !== "joint").map(seg => ({
       kind: KINDS[seg.type] || seg.type,
       width: mm(seg.w),
@@ -120,7 +126,8 @@ export function buildCutList(result, sh, layout) {
   const rowNumbers = new Map(rows.map(row => [row.sourceRow, row.number]));
   const panels = plan.panels.map(panel => {
     const pieces = panel.pieces.map(piece => ({
-      width: mm(piece.width), row: rowNumbers.get(piece.row), kind: piece.kind
+      width: mm(piece.width), row: rowNumbers.get(piece.row), kind: piece.kind,
+      ripTo: ripBySource.has(piece.row) ? mm(ripBySource.get(piece.row).width) : null
     }));
     const cut = pieces.find(piece => piece.kind !== "offcut") || pieces[0];
     return { id: panel.id, stock: mm(panel.stock), pieces, cut,
@@ -171,7 +178,19 @@ export function buildCutList(result, sh, layout) {
       count: gaps.length,
       width: mm(gaps.reduce((total, piece) => total + piece.width, 0))
     },
+    /* Rows narrower than the material, in sheet order: which row, the width
+       its pieces are ripped to, what comes off each, and how many pieces. */
+    ripped: rows.filter(row => row.ripTo !== null).map(row => {
+      const found = ripBySource.get(row.sourceRow);
+      return { row: row.number, width: mm(found.width), off: mm(found.off), pieces: found.pieces };
+    }),
     rows,
-    panels
+    panels,
+    /* The layout as the viz-card draws it, passed through untouched. The sheet
+       draws it with the screen's own `LayoutVisualization`, so the printed
+       picture is the on-screen one by construction — row order, piece widths
+       and carry lines included — rather than a second drawing that could
+       disagree with it. Nothing here is derived; it is the result as computed. */
+    drawing: { result, rowStart: (sh && sh.rowStart) || "top" }
   };
 }

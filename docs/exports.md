@@ -97,6 +97,48 @@ last in `build-styles.js` — a new stylesheet must be added to `STYLE_SOURCES` 
 it is silently absent, which `npm run analyze:code` reports as an unregistered
 style.
 
+**The cut list carries the layout drawing, and it is the viz-card itself.** The
+model passes the computed layout through as `drawing` and `CutListSheet` renders
+it with `LayoutVisualization`, so the printed picture cannot drift from the
+page's. Its **pieces keep the theme's colours** — the user asked for it to look
+like the card (2026-12-06) — so they print in whichever theme is on. Its
+**ground does not**: the card's dark frame and row bands are paper, and row
+labels and dimension legends are ink. The screen's `max-width: 1024px` rule
+that hides piece widths also matches an A4 page, so print turns them back on;
+piece widths show on every row on paper (`alwaysShowLabels`), unlike the
+in-page card, which drops them past ten rows.
+
+The drawing is **last, on a page of its own, as large as the page allows**
+(user's call, same day). The section is a CSS size container one printable
+page tall, and the frame takes the largest box of the drawing's shape that fits
+— `--viz-ratio`, written inline by `LayoutVisualization`, carries the shape to
+CSS. A drawing wider than tall (ratio over 1.05, where both orientations fit it
+the same) gets a landscape page through a named `@page`; `CutListSheet` reads
+the ratio off the drawing's own viewBox rather than recomputing it. The section
+heights (272mm upright, 186mm landscape) sit just under the printable box; any
+taller and Chrome emits a blank page after it.
+
+**A row narrower than the material is ripped, and every document says so.**
+The surface usually ends part-way across the last row (or column):
+`H − (count − 1) × PLa`. Each piece in it is ripped along its length to that
+width. `findRippedRows` in `simulation.js` finds it once, marks the row
+`ripped`, and returns `result.ripped`. The summary's *Ripped row width* and
+*Pieces to rip* lines read that list, and hovering either one highlights the row
+in the drawing. The cut-list model reads the same list too, for the *Pieces to
+rip* figure, the rip note under Material, and "rip to N" on each piece in Cuts
+and on the row in Rows. None of them re-measures row heights.
+
+In the drawing (the user's pick of two sketched options, 2026-12-06), a ripped
+row keeps a full material-width lane in both directions. Its pieces are drawn
+to scale, and the rest of the lane is the strip that comes off them. That strip
+is hatched in `--warning` behind a thin dashed rip line, and it lies past the
+surface edge. Each piece is outlined across the full material width, piece and
+strip together, as the board it starts as (the user's follow-up the same day).
+The text "rip off N", or the longer "rip off N — row W of M" when there is room,
+sits in the longest panel's share of the strip, so no panel border crosses it.
+It is drawn only when legible, at least 1.2% of the drawing. On paper the strip is ink. `exactRows` (the gypsum page)
+opts out and keeps drawing its ripped lanes at their real width.
+
 ## Installable app (the manifest)
 
 `manifest.webmanifest` makes this installable: its own window, its own taskbar

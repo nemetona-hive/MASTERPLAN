@@ -375,6 +375,33 @@ function makeStats(rows) {
   return { full, cut, total: full + cut };
 }
 
+/* Rows narrower than the material. The surface ends part-way across the
+   last row (or column), so every piece in it is ripped along its length to
+   the row's width, and the strip ripped off is waste. Found once, here, so
+   the summary, the drawing and the printed cut list cannot disagree; each
+   row is also marked `ripped` for the drawing to highlight. */
+function findRippedRows(rows, materialWidth) {
+  const ripped = [];
+  rows.forEach((row, index) => {
+    if (!(row.h < materialWidth - 1e-6)) return;
+    row.ripped = true;
+    ripped.push({ row: index, width: roundMm(row.h), off: roundMm(materialWidth - row.h),
+      pieces: row.segs.filter(seg => seg.type !== "joint" && seg.type !== "gap").length });
+  });
+  return ripped;
+}
+
+/* Summary rows for the ripped row: its width, and how many pieces need
+   ripping. Hovering either highlights the row in the drawing. */
+function rippedSummaryRows(ripped) {
+  if (!ripped.length) return [];
+  const widths = [...new Set(ripped.map(r => r.width))].map(w => fmt.mm(w)).join(", ");
+  return [
+    { label: ripped.length === 1 ? "Ripped row width" : "Ripped row widths", value: widths, unit: "mm", hoverType: "ripped" },
+    { label: "Pieces to rip", value: ripped.reduce((n, r) => n + r.pieces, 0), unit: "pcs", hoverType: "ripped" }
+  ];
+}
+
 /* A sum of typed widths, to the 0.01 mm a field accepts: 502.59 summed from
    its pieces is 502.59000000000003, and the row printed every digit. */
 const roundMm = value => Math.round(value * 100) / 100;
@@ -528,6 +555,7 @@ function computeStandard(sh, sysNum, offset, palKey) {
     : simulate(sW, sH, PLa, PPi, offset, minJ, sysNum, false, startOff, isMirror);
   const stockPlan = buildStockPlan(rows, PPi);
   const stats = { ...makeStats(rows), stockPanels: stockPlan.panelsToBuy };
+  const ripped = findRippedRows(rows, PLa);
   const gaps = countSegs(rows, "gap");
   const offcuts = countSegs(rows, "offcut");
   const totalGapWidth = gapWidth(rows);
@@ -537,13 +565,14 @@ function computeStandard(sh, sysNum, offset, palKey) {
   const valid = gaps === 0;
   const L = SUMMARY_LABELS.s1s2s3;
   return {
-	status: valid ? "ready" : "invalid", valid, rows, stats, stockPlan,
+	status: valid ? "ready" : "invalid", valid, rows, stats, stockPlan, ripped,
 	summaryRows: [
 	  { label: L.total,     value: stockPlan.panelsToBuy,                   unit: "pcs", hi: true },
 	  { label: L.placed,    value: stats.full + stats.cut + offcuts, unit: "pcs", hi: true },
 	  { label: L.full,      value: stats.full,                             unit: "pcs", hoverType: "full" },
 	  { label: L.cut,       value: stats.cut,                              unit: "pcs", hoverType: "cut" },
 	  { label: L.remainder, value: offcuts,                          unit: "pcs", hoverType: "offcut" },
+	  ...rippedSummaryRows(ripped),
 	  ...(gaps > 0 ? [
 	    { label: L.gaps,      value: gaps,                                   unit: "pcs", hoverType: "gap" },
 	    { label: L.gapWidth,  value: fmt.decimal(totalGapWidth),             unit: "mm",  hoverType: "gap" },
@@ -583,6 +612,7 @@ function computeS4(sh) {
     : simulateS4(sW, sH, PLa, s4Long, minJ, false, isMirror);
   const stockPlan = allocateS4Stock(rows, PPi);
   const stats = { ...makeStats(rows), stockPanels: stockPlan.panelsToBuy };
+  const ripped = findRippedRows(rows, PLa);
   const shortPiece = sW - Math.floor(sW / s4Long) * s4Long;
   const nLong = rows.reduce((n, row) => n + row.segs.filter(seg => seg.long).length, 0);
   const nShort = rows.reduce((n, row) => n + row.segs.filter(seg => seg.type !== "joint" && !seg.long).length, 0);
@@ -591,7 +621,7 @@ function computeS4(sh) {
 
   const L = SUMMARY_LABELS.s4;
   return {
-    status: "ready", valid: true, rows, stats, stockPlan,
+    status: "ready", valid: true, rows, stats, stockPlan, ripped,
     summaryRows: [
       { label: "Long piece",  value: fmt.decimal(s4Long),                                        unit: "mm",  hi: true },
       { label: "Short piece", value: shortPiece > 0 ? fmt.decimal(shortPiece) : "none",          unit: shortPiece > 0 ? "mm" : "", hi: true },
@@ -599,6 +629,7 @@ function computeS4(sh) {
       // Hover by length, the way the drawing tells the two apart.
       { label: "Long pieces", value: nLong,                                                  unit: "pcs", hoverType: "long" },
       { label: "Short pieces", value: nShort,                                                   unit: "pcs", hoverType: "short" },
+      ...rippedSummaryRows(ripped),
       ...(hasJoints ? [
         { label: "Horizontal joint gap", value: fmt.decimal(joints.horizontal), unit: "mm", hoverType: "joint" },
         { label: "Horizontal joints total", value: fmt.decimal(horizontalJointTotal), unit: "mm", hoverType: "joint" },

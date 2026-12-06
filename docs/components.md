@@ -157,6 +157,14 @@ same rule stated twice.
     longer drawn. Keep a primitive from it (a string): the parent's state
     update then bails out instead of re-rendering in a loop, since the result
     object is usually rebuilt each render.
+  - A row the simulation marked `ripped` (narrower than the material) keeps a
+    full material-width lane, with the strip that comes off its pieces hatched
+    beyond the surface edge; `exactRows` turns that off. See
+    [exports](exports.md) for why, and how it prints.
+  - The card is a two-column grid (drawing, vertical legend), so the lower
+    legend centres under the drawing. The frame writes its shape as
+    `--viz-ratio` for CSS that sizes it, which is how the printed cut list
+    fills its page.
   - `onRowToggle(lane)` — turns each row label into a checkbox
     (`role="checkbox"`, ticked unless `row.excluded`). Passing it also
     switches the labels, piece numbers and door/window names to fixed screen

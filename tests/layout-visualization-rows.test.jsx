@@ -71,3 +71,58 @@ describe("long-short layout", () => {
     expect(lit.every(el => el.classList.contains("color-s1"))).toBe(true);
   });
 });
+
+describe("a row narrower than the material", () => {
+  /* 2100 high in 600 rows: a 300 last row, so 300 is ripped off each piece. */
+  const sh = { W: 3000, H: 2100, PPi: 800, PLa: 600, offset: 0.5, minJ: 100, startOff: 0 };
+  const strip = () => document.querySelector(".layout-svg-rip");
+  const num = (el, name) => Number(el.getAttribute(name));
+
+  it("draws the strip ripped off it past the surface edge, rows from the top", () => {
+    render(<LayoutVisualization result={computeS1({ ...sh, direction: "H" })} rowStart="top" />);
+    // Three full rows end at 1800 and the narrow row's pieces at 2100; the
+    // strip is the 300 under them, behind a rip line at 2100.
+    const y = num(strip(), "y"), line = document.querySelector(".layout-svg-rip-line");
+    expect(num(strip(), "height")).toBe(300);
+    expect(num(line, "y1")).toBe(y);
+    expect(y - num(document.querySelectorAll(".layout-svg-row-bg")[3], "y")).toBe(300);
+    // Short form: the text sits in one panel's share of the strip, not the row's.
+    expect(document.querySelector(".layout-svg-rip-label").textContent).toMatch(/^rip off 300/);
+    expect(document.querySelector(".viz-svg").getAttribute("aria-label")).toContain("row 4 ripped to 300 mm");
+  });
+
+  it("puts the strip on the other side when rows start from the bottom", () => {
+    render(<LayoutVisualization result={computeS1({ ...sh, direction: "H" })} rowStart="bottom" />);
+    // The narrow row is drawn first; its pieces sit at the lane's end, so the
+    // strip is at the very top and the rip line under it.
+    const lane = document.querySelectorAll(".layout-svg-row-bg")[0];
+    expect(num(strip(), "y")).toBe(num(lane, "y"));
+    expect(num(document.querySelector(".layout-svg-rip-line"), "y1")).toBe(num(lane, "y") + 300);
+  });
+
+  it("widens a narrow column to the material in a vertical layout", () => {
+    // Vertical: the 2100 runs across, so the last column is 300 of 600.
+    render(<LayoutVisualization result={computeS1({ ...sh, W: 2100, H: 3000, direction: "V" })} rowStart="top" />);
+    expect(num(strip(), "width")).toBe(300);
+    const lanes = [...document.querySelectorAll(".layout-svg-row-bg")];
+    expect(lanes.every(lane => num(lane, "width") === 600)).toBe(true);
+  });
+
+  it("draws no strip when the rows fill the surface exactly", () => {
+    render(<LayoutVisualization result={computeS1({ ...sh, H: 2400, direction: "H" })} rowStart="top" />);
+    expect(strip()).toBeNull();
+  });
+});
+
+describe("a ripped row's panels", () => {
+  it("outlines each piece across the full material width", () => {
+    const sh = { W: 3000, H: 2100, PPi: 800, PLa: 600, offset: 0.5, minJ: 100, startOff: 0, direction: "H" };
+    const result = computeS1(sh);
+    render(<LayoutVisualization result={result} rowStart="top" />);
+    const panels = [...document.querySelectorAll(".layout-svg-rip-panel")];
+    expect(panels).toHaveLength(result.ripped[0].pieces);
+    expect(panels.every(p => Number(p.getAttribute("height")) === 600)).toBe(true);
+    // Side by side, they cover the row's whole length.
+    expect(panels.reduce((sum, p) => sum + Number(p.getAttribute("width")), 0)).toBeCloseTo(3000);
+  });
+});

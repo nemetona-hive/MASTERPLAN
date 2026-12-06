@@ -152,6 +152,25 @@
 		font-size: 8.5pt;
 	}
 
+	/* A row narrower than the material: an instruction, not a problem, so
+	   the warning's rule without its grey ground. */
+	.doc-sheet-rip {
+		margin: 3mm 0 0;
+		padding: 1mm 3mm;
+		border-left: 2pt solid #111;
+		font-size: 8.5pt;
+	}
+
+	/* "rip to 100" against a piece in the Cuts table, and under a ripped row's
+	   pieces in the Rows table. */
+	.cut-rip-note { font-weight: var(--fw-bold); }
+
+	.cut-table--rows .cut-rip-note {
+		display: block;
+		margin-top: 0.8mm;
+		font-size: 8pt;
+	}
+
 	/* ── Facts ── */
 
 	.doc-sheet-facts {
@@ -261,6 +280,95 @@
 		font-size: 7pt;
 		font-weight: var(--fw-bold);
 		color: #555;
+	}
+
+	/* ── Cut list: the layout drawing ──
+	   The viz-card as it is on screen — its pieces keep the theme's colours,
+	   because the user asked for the drawing to look like the page's. Its
+	   ground does not: the card's dark frame and row bands are paper here, and
+	   everything around the pieces is ink.
+
+	   A page of its own, last, and as large as the page allows. The section is
+	   a size container exactly one page's printable box tall (A4 less the 8mm
+	   margins, less slack so it never spills a blank page), and the frame takes
+	   the largest box of the drawing's own shape (--viz-ratio, set inline by
+	   LayoutVisualization) that fits in it beside the vertical legend (10mm)
+	   and under the heading and above the horizontal legend (16mm). Wider than
+	   tall, the page turns landscape (CutListSheet's LANDSCAPE_RATIO). */
+
+	@page cut-drawing-landscape {
+		size: A4 landscape;
+		margin: 8mm;
+	}
+
+	.cut-drawing {
+		break-before: page;
+		margin-bottom: 0;
+		container-type: size;
+		height: 272mm;
+		display: flex;
+		flex-direction: column;
+	}
+
+	.cut-drawing--landscape {
+		page: cut-drawing-landscape;
+		height: 186mm;
+	}
+
+	/* Both columns shrink to what they hold and the pair is centred on the
+	   page, so the vertical legend stays beside the drawing. A 1fr column
+	   would span the page and leave the legend at its edge. */
+	.cut-drawing .viz-card {
+		margin-top: 0;
+		flex: 1;
+		grid-template-columns: auto auto;
+		justify-content: center;
+		align-content: center;
+	}
+
+	.cut-drawing .viz-frame {
+		width: min(100cqw - 10mm, (100cqh - 16mm) * var(--viz-ratio));
+		/* The screen's height cap is inline; the page is the cap here. */
+		max-height: none !important;
+	}
+
+	.cut-drawing .viz-card svg {
+		background: none;
+		border: 0;
+		border-radius: 0;
+		box-shadow: none;
+	}
+
+	.cut-drawing .layout-svg-row-bg {
+		fill: none;
+		stroke: none;
+	}
+
+	.cut-drawing .layout-svg-row-label { fill: #444; }
+
+	/* The rip-off strip is annotation, not a piece, so on paper it is ink
+	   like the labels: the screen's warning yellow is faint on white. */
+	.cut-drawing .layout-svg-rip-ground { fill: #fff; }
+	.cut-drawing .layout-svg-rip-hatch { stroke: #999; }
+	.cut-drawing .layout-svg-rip-line { stroke: #111; stroke-width: 0.5pt; }
+	.cut-drawing .layout-svg-rip-panel { stroke: #111; stroke-width: 0.75pt; }
+	.cut-drawing .layout-svg-rip-label { fill: #111; }
+
+	/* The A4 page is ~700 CSS px wide, so the screen's max-width: 1024px rule
+	   that hides piece widths on small screens applies to print as well. On a
+	   cut list the widths are the point. */
+	.cut-drawing .layout-svg-label { display: inline !important; }
+
+	.cut-drawing .viz-legend-v-text,
+	.cut-drawing .viz-legend-h,
+	.cut-drawing .viz-legend-h span {
+		color: #444;
+		font-size: 8pt;
+	}
+
+	.cut-drawing .viz-legend-icon {
+		color: #111;
+		font-size: 8pt;
 	}
 
 	/* A figure carried at a size the eye finds first — the bag count and the
