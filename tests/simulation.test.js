@@ -429,7 +429,7 @@ describe("computeS3", () => {
     expect(countSegs(result.rows, "gap")).toBe(0);
     expect(countSegs(result.rows, "offcut")).toBe(0);
     expect(result.summaryRows.some(r => r.danger)).toBe(false);
-    expect(result.summaryRows.at(-1)).toMatchObject({ label: SUMMARY_LABELS.s1s2s3.status, value: "Valid" });
+    expect(result.summaryRows.some(r => r.value === "Valid" || r.value === "Invalid")).toBe(false);
     expect(result.stats.stockPanels).toBeGreaterThan(computeS3(sheet).stats.stockPanels);
   });
 

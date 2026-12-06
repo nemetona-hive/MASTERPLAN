@@ -369,16 +369,6 @@
 	border-bottom: 0;
 }
 
-.data-preview .layout-summary-status {
-	margin-top: var(--sp-2);
-	padding-left: var(--sp-3);
-}
-
-.data-preview .layout-summary-status .data-row-val {
-	margin-left: auto;
-	text-align: right;
-}
-
 .data-preview .strip-visual {
 	min-width: 0;
 	--strip-key-size: 12px;

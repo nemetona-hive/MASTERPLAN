@@ -415,8 +415,7 @@ const SUMMARY_LABELS = {
     cut: "Cut panels",
     remainder: "Remainder from prev",
     total: "Material pieces (full length)",
-    placed: "Total panels placed",
-    status: "Status"
+    placed: "Total panels placed"
   },
   s4: {
     full: "Full panels",

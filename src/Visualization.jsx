@@ -9,11 +9,8 @@ export function PanelSummary({ rows, hoveredType, setHoveredType, grouped = fals
 
   if (!grouped || rows.length < 3) return <>{renderRows(rows)}</>;
 
-  const statusIndex = rows.findIndex(row => row.unit === "" && (row.value === "Valid" || row.value === "Invalid"));
-  const statusRow = statusIndex >= 0 ? rows[statusIndex] : null;
-  const metricRows = statusRow ? rows.filter((_, i) => i !== statusIndex) : rows;
-  const materialRows = metricRows.slice(0, 2);
-  const placementRows = metricRows.slice(2);
+  const materialRows = rows.slice(0, 2);
+  const placementRows = rows.slice(2);
 
   return (
     <div className="layout-summary">
@@ -27,7 +24,6 @@ export function PanelSummary({ rows, hoveredType, setHoveredType, grouped = fals
           {renderRows(placementRows)}
         </section>
       )}
-      {statusRow && <div className="layout-summary-status">{renderRows([statusRow])}</div>}
     </div>
   );
 }

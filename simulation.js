@@ -543,8 +543,7 @@ function computeStandard(sh, sysNum, offset, palKey) {
 	    { label: "Horizontal joints total", value: fmt.decimal(horizontalJointTotal), unit: "mm", hoverType: "joint" },
 	    { label: "Vertical joint gap", value: fmt.decimal(joints.vertical), unit: "mm", hoverType: "joint" },
 	    { label: "Vertical joints total", value: fmt.decimal(verticalJointTotal), unit: "mm", hoverType: "joint" }
-	  ] : []),
-	  { label: L.status, value: "Valid", unit: "" }
+	  ] : [])
 	],
 	meta: { width: sW, visualization: "rows", palClasses: PAL_CLASSES[palKey], surfaceW: sh.W, surfaceH: sh.H, simW: sW, simH: sH, PPi: sh.PPi, PLa: sh.PLa, direction: sh.direction, hasJoints, horizontalGap: joints.horizontal, verticalGap: joints.vertical, verticalJointCount }
   };
