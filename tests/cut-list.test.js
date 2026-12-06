@@ -131,14 +131,16 @@ describe("the cut list model", () => {
   });
 
   it("cuts each short piece from its own panel when its leftover is too short to use", () => {
-    /* Each row ends on a 600 piece, leaving 200 of an 800 panel. Under a
-       minimum usable length of 700 that 200 is waste: nothing is carried, and
-       each panel yields one piece. */
+    /* Each row would end on 600, under a minimum usable length of 700, so its
+       first piece gives 100: 700 · 800 · 800 · 700. Each 700 leaves 100 of
+       an 800 panel, too short to use: nothing is carried, and each cut
+       panel yields one piece. */
     const short = sheet({ minJ: 700 });
     const list = buildCutList(compute(short), short, layout);
     const kinds = new Set(list.rows.flatMap(row => row.pieces.map(p => p.kind)));
     expect([...kinds].sort()).toEqual(["cut", "full"]);
-    expect(list.panels.every(panel => panel.pieces.length === 1 && panel.waste === 200)).toBe(true);
+    expect(list.rows[0].pieces.map(p => p.width)).toEqual([700, 800, 800, 700]);
+    expect(list.panels.every(panel => panel.pieces.length === 1 && panel.waste === 100)).toBe(true);
   });
 });
 

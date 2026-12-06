@@ -177,18 +177,38 @@ describe("simulate", () => {
     }
   });
 
-  it("cuts a piece shorter than the minimum usable length rather than leaving a hole", () => {
-    // 2500 in 1200s ends row 1 on a 100 piece, under minJ 200. It is still
-    // cut from a panel and laid; minJ only decides whether an offcut is reused.
-    // It used to be an uncovered "gap" that failed the whole layout.
+  it("trims the first piece so a row never ends shorter than the minimum", () => {
+    // 2500 in 1200s would end row 1 on 100, under minJ 200. The 100 comes off
+    // the first piece instead (the Gypsum rule), so the whole panel after it
+    // stays whole: 1100 · 1200 · 200. It used to be an uncovered "gap" that
+    // failed the layout.
     const rows = simulate(2500, 600, 300, 1200, 0, 200, 1);
     for (const row of rows) {
       expect(row.segs.some(s => s.type === "gap")).toBe(false);
       expect(totalWidth(row)).toBeCloseTo(2500, 6);
     }
-    expect(rows[0].segs.at(-1)).toMatchObject({ w: 100, type: "cut" });
-    // Its 1100 leftover is long enough to use, so it opens row 2.
-    expect(rows[1].segs[0]).toMatchObject({ w: 1100, type: "offcut", sourceId: rows[0].segs.at(-1).sourceId });
+    expect(widthsOf(rows[0])).toEqual([1100, 1200, 200]);
+    expect(rows[0].segs.map(s => s.type)).toEqual(["cut", "full", "cut"]);
+    // The 1000 left of the 200's panel opens row 2.
+    expect(rows[1].segs[0]).toMatchObject({ w: 1000, type: "offcut", sourceId: rows[0].segs.at(-1).sourceId });
+  });
+
+  it("trims the piece before the last when the first cannot spare it", () => {
+    // A 450 start offcut, a panel, then 150. Taking 250 off the 450 would
+    // leave 200, under minJ 400, so the panel gives it: 450 · 950 · 400.
+    const rows = simulate(1800, 300, 300, 1200, 0, 400, 1, false, 450);
+    expect(widthsOf(rows[0])).toEqual([450, 950, 400]);
+    expect(rows[0].segs.map(s => s.type)).toEqual(["offcut", "cut", "cut"]);
+  });
+
+  it("opens a row at the minimum rather than on a sliver", () => {
+    // Stepped, 4700 in 1845s: row 2 is offset 615 into an 835 offcut, which
+    // would show 220 of it. Under minJ 300 it opens on 300 of that offcut.
+    const sliver = simulate(4700, 376, 188, 1845, 0, 100, 3);
+    const opened = simulate(4700, 376, 188, 1845, 0, 300, 3);
+    expect(sliver[1].segs[0]).toMatchObject({ w: 220, type: "offcut" });
+    expect(opened[1].segs[0]).toMatchObject({ w: 300, type: "offcut" });
+    expect(totalWidth(opened[1])).toBeCloseTo(4700, 6);
   });
 
   it("throws away an offcut shorter than the minimum usable length", () => {
@@ -411,6 +431,24 @@ describe("computeS3", () => {
     expect(result.summaryRows.some(r => r.danger)).toBe(false);
     expect(result.summaryRows.at(-1)).toMatchObject({ label: SUMMARY_LABELS.s1s2s3.status, value: "Valid" });
     expect(result.stats.stockPanels).toBeGreaterThan(computeS3(sheet).stats.stockPanels);
+  });
+
+  it("lays no piece under the minimum, with or without joints, for the same stock", () => {
+    // A 1080 × 4700 corridor in 188 × 1845 boards, laid vertically, as it was
+    // reported: Straight ended column 2 on a 175. At 300 it is 710 · 1845 ·
+    // 1845 · 300, and no layout buys a panel more for it.
+    const job = { W: 1080, H: 4700, PPi: 1845, PLa: 188, direction: "V", patternStart: "top", offset: 0.5, startOff: 0 };
+    for (const gap of [0, 3]) {
+      for (const compute of [computeS1, computeS2, computeS3]) {
+        const loose = compute({ ...job, gap, minJ: 100 });
+        const tight = compute({ ...job, gap, minJ: 300 });
+        const pieces = tight.rows.flatMap(row => row.segs.filter(s => s.type !== "joint"));
+        expect(Math.min(...pieces.map(s => s.w))).toBeGreaterThanOrEqual(300 - 1e-6);
+        for (const row of tight.rows) expect(totalWidth(row)).toBeCloseTo(4700, 6);
+        expect(tight.stats.stockPanels).toBe(loose.stats.stockPanels);
+      }
+    }
+    expect(widthsOf(computeS1({ ...job, gap: 0, minJ: 300 }).rows[1])).toEqual([710, 1845, 1845, 300]);
   });
 
   it("applies the minimum usable length to offcuts when joints are set", () => {

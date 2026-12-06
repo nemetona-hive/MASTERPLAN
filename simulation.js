@@ -45,59 +45,123 @@ const exceedsLayoutBudget = (width, height, length, pitch) =>
   exceedsSimCap(width, length) || exceedsSimCap(height, pitch) ||
   (Math.ceil(width / length) + 2) * (Math.ceil(height / pitch) + 2) > MAX_LAYOUT_SEGMENTS;
 
-const simulate = (W, H, PP, PL, offset, minJ, sys, useSymmetry = false, startOff = 0, mirror = false) => {
-  if (W <= 0 || H <= 0 || PP <= 0 || PL <= 0) return [];
-  if (exceedsLayoutBudget(W, H, PL, PP)) return [];
-  const heights = mkRowHeights(H, PP, useSymmetry);
-  const startRemainder = startOff > 0 ? Math.max(0, Math.min(startOff, PL)) : 0;
-  const rows = [];
-  let remainder = startRemainder;
-  let cutIndex = 0;
-  let activeSourceId = null;
-  for (let i = 0; i < heights.length; i++) {
-	if (useSymmetry) remainder = startRemainder;
-	const off = sys === 1 ? 0 : sys === 2 ? (i % 2 === 1 ? offset * PL : 0) : (i % 3) * (PL / 3);
-	const segs = [];
-	let x = -off;
-	if (remainder > 0) {
-	  const vs = Math.max(x, 0);
-	  const ve = Math.min(x + remainder, W);
-	  if (ve > vs) segs.push({ x: vs, w: ve - vs, type: "offcut", sourceId: activeSourceId });
-	  x += remainder;
-	}
-	let pid = 0;
-	while (x < W) {
-	  const vs = Math.max(x, 0);
-	  const ve = Math.min(x + PL, W);
-	  if (ve > vs) {
-		const isFull = x >= 0 && x + PL <= W;
-		const cutW  = ve - vs;
-		// A part piece is cut from stock however short it is. `minJ` is the
-		// shortest offcut worth reusing, not the shortest piece allowed: it
-		// used to turn a short piece into an uncovered "gap" and fail the
-		// layout, though the piece is simply cut and laid.
-		const type  = isFull ? "full" : "cut";
-		let sourceId;
-		if (type === "cut") {
-		  activeSourceId = getSourceId(cutIndex++);
-		  sourceId = activeSourceId;
-		}
-		segs.push({ x: vs, w: cutW, type, pid: isFull ? pid : undefined, sourceId });
-		if (isFull) pid++;
-	  }
-	  x += PL;
-	}
-	const offsetW = W + off;
-	const nj = remainder + Math.ceil(Math.max(0, offsetW - remainder) / PL) * PL - offsetW;
-	remainder = nj >= minJ && isFinite(nj) && !isNaN(nj) ? nj : 0;
+/* One row of a straight, shifted or stepped layout, as the pieces laid
+   along it. Both simulators build their rows here, with and without joints,
+   so the carry chain and the minimum piece rule cannot differ between them.
 
+   A row opens on what is left of the previous row's last panel (`carry`),
+   less the row's pattern offset `off`; once the offset eats the carry, the
+   first stock panel starts that much short. Stock panels follow, each `gap`
+   apart, and the last is cut to the row's end. Its leftover is the next
+   row's carry, kept only when at least `minJ` long.
+
+   `minJ`, the minimum usable length, is also the shortest piece the row
+   lays (decided 2026-12-06, after Gypsum's MIN_END_PIECE rule). A row that
+   would end on a shorter piece has the difference trimmed off its FIRST
+   piece, so every whole panel after it stays whole; every joint in the row
+   moves by that much. When the first piece cannot give that much and stay
+   at the minimum, the trim comes off the piece before the last instead. A
+   row that would open on a sliver opens at the minimum and is laid again
+   from there. A row of one piece, or one with nothing that can give, is laid
+   as it comes: the rule never makes a piece shorter than the minimum, or
+   leaves a hole. A minimum longer than a panel limits no piece. */
+const MIN_PIECE_EPS = 1e-7;
+
+function layStandardRow(W, PL, gap, off, carry, minJ) {
+  const carryVisible = Math.max(0, carry - off);
+  const consumed = Math.max(0, off - carry);
+  const opensOnCarry = carryVisible > MIN_PIECE_EPS;
+  // How long the opening piece can be: what is left of the carried panel, or
+  // a fresh panel. `natural` is its length with nothing moved.
+  const natural = opensOnCarry ? carryVisible : PL - consumed;
+  const cap = opensOnCarry ? carry : PL;
+
+  const lay = first => {
+    const pieces = [{ w: Math.min(first, W), opening: true }];
+    let x = pieces[0].w;
+    while (x < W - MIN_PIECE_EPS) {
+      if (gap > 0) {
+        if (W - x <= gap + MIN_PIECE_EPS) break;
+        x += gap;
+      }
+      const w = Math.min(PL, W - x);
+      pieces.push({ w });
+      x += w;
+    }
+    return pieces;
+  };
+
+  let pieces = lay(natural);
+  // A minimum no panel can meet is no rule at all for the pieces; it still
+  // decides which leftovers are reused.
+  const minPiece = minJ > 0 && minJ <= PL + MIN_PIECE_EPS ? minJ : 0;
+  let openingMoved = false;
+  if (minPiece > 0 && pieces.length > 1 && pieces[0].w < minPiece - MIN_PIECE_EPS) {
+    pieces = lay(Math.min(minPiece, cap));
+    openingMoved = true;
+  }
+  const last = pieces.at(-1);
+  if (minPiece > 0 && pieces.length > 1 && last.w < minPiece - MIN_PIECE_EPS) {
+    const need = minPiece - last.w;
+    if (!openingMoved && pieces[0].w - need >= minPiece - MIN_PIECE_EPS) {
+      pieces = lay(pieces[0].w - need);
+    } else if (pieces.length > 2 && pieces.at(-2).w - need >= minPiece - MIN_PIECE_EPS) {
+      pieces.at(-2).w -= need;
+      last.w += need;
+    }
+  }
+
+  // What each piece is, and what is left of the panel the last one came from.
+  const openingStock = Math.max(natural, pieces[0].w);
+  pieces.forEach((piece, index) => {
+    if (index === 0 && opensOnCarry) piece.type = "offcut";
+    else piece.type = piece.w >= PL - MIN_PIECE_EPS ? "full" : "cut";
+    piece.stock = index === 0 ? openingStock : PL;
+  });
+  const end = pieces.at(-1);
+  const leftover = end.stock - end.w;
+  return { pieces, leftover: leftover > MIN_PIECE_EPS && leftover >= minJ ? leftover : 0 };
+}
+
+/* Rows of a straight (sys 1), shifted (2) or stepped (3) layout. `rowDefs`
+   are { h, jointAfter }; `gap` is the joint between pieces along a row. */
+function layStandardRows(W, rowDefs, PL, offset, minJ, sys, gap, startOff, mirror, resetCarry = false) {
+  const startCarry = startOff > 0 ? Math.min(startOff, PL) : 0;
+  let cutIndex = 0;
+  const startSource = startCarry > 0 ? getSourceId(cutIndex++) : null;
+  let carry = startCarry, carrySource = startSource;
+  return rowDefs.map((rowDef, i) => {
+    if (resetCarry) { carry = startCarry; carrySource = startSource; }
+    const off = sys === 1 ? 0 : sys === 2 ? (i % 2 === 1 ? offset * PL : 0) : (i % 3) * (PL / 3);
+    const { pieces, leftover } = layStandardRow(W, PL, gap, off, carry, minJ);
+    const segs = [];
+    let x = 0, pid = 0;
+    pieces.forEach((piece, index) => {
+      if (index > 0 && gap > 0) {
+        segs.push({ x, w: gap, type: "joint" });
+        x += gap;
+      }
+      const sourceId = piece.type === "offcut" ? carrySource
+        : piece.type === "cut" ? getSourceId(cutIndex++) : undefined;
+      segs.push({ x, w: piece.w, type: piece.type, pid: piece.type === "full" ? pid++ : undefined, sourceId });
+      x += piece.w;
+    });
+    carry = leftover;
+    carrySource = leftover > 0 ? segs.at(-1).sourceId ?? null : null;
     if (mirror) {
       segs.forEach(s => { s.x = W - s.x - s.w; });
       segs.reverse();
     }
-	rows.push({ segs, h: heights[i] });
-  }
-  return rows;
+    return { segs, h: rowDef.h, jointAfter: rowDef.jointAfter };
+  });
+}
+
+const simulate = (W, H, PP, PL, offset, minJ, sys, useSymmetry = false, startOff = 0, mirror = false) => {
+  if (W <= 0 || H <= 0 || PP <= 0 || PL <= 0) return [];
+  if (exceedsLayoutBudget(W, H, PL, PP)) return [];
+  const rowDefs = mkRowHeights(H, PP, useSymmetry).map(h => ({ h }));
+  return layStandardRows(W, rowDefs, PL, offset, minJ, sys, 0, startOff, mirror, useSymmetry)
+    .map(({ segs, h }) => ({ segs, h }));
 };
 
 function simulateS4(W, H, PP, PLong, minJ, useSymmetry, mirror = false) {
@@ -207,106 +271,7 @@ function jointedRowHeights(total, pitch, verticalGap) {
 }
 
 function simulateJointed(W, rowDefs, PL, offset, minJ, sys, horizontalGap, startOff = 0, mirror = false) {
-  const rows = [];
-  let carriedRemainder = startOff > 0 ? Math.min(startOff, PL) : 0;
-  let carriedSourceId = carriedRemainder > 0 ? getSourceId(0) : null;
-  let cutIndex = carriedRemainder > 0 ? 1 : 0;
-  for (let i = 0; i < rowDefs.length; i++) {
-    // Straight layout's defining behaviour is that the final cut of a row
-    // supplies the next row's opening offcut. Gaps change placement distance,
-    // never that material relationship.
-    if (sys === 1) {
-      const segs = [];
-      let x = 0;
-      let pid = 0;
-      let nextRemainder = 0;
-      let nextSourceId = null;
-      if (carriedRemainder > 0) {
-        const width = Math.min(carriedRemainder, W);
-        segs.push({ x, w: width, type: "offcut", sourceId: carriedSourceId });
-        x += width;
-      }
-      while (x < W - 1e-7) {
-        if (x > 0 && horizontalGap > 0) {
-          if (W - x <= horizontalGap + 1e-7) break;
-          segs.push({ x, w: horizontalGap, type: "joint" });
-          x += horizontalGap;
-        }
-        const width = Math.min(PL, W - x);
-        if (width <= 1e-7) break;
-        const isFull = width >= PL - 1e-7;
-        const type = isFull ? "full" : "cut";
-        const sourceId = type === "cut" ? getSourceId(cutIndex++) : undefined;
-        segs.push({ x, w: width, type, pid: isFull ? pid++ : undefined, sourceId });
-        x += width;
-        // What is left of the panel is reused only if it is long enough to use.
-        if (type === "cut" && PL - width >= minJ) {
-          nextRemainder = PL - width;
-          nextSourceId = sourceId;
-        }
-        if (!isFull) break;
-      }
-      carriedRemainder = nextRemainder;
-      carriedSourceId = nextSourceId;
-      if (mirror) {
-        segs.forEach(s => { s.x = W - s.x - s.w; });
-        segs.reverse();
-      }
-      rows.push({ segs, h: rowDefs[i].h, jointAfter: rowDefs[i].jointAfter });
-      continue;
-    }
-    // Shifted and stepped rows retain the same carry chain, but their offset
-    // may trim the carried offcut at the layout edge before the next stock
-    // panel begins. Horizontal joints are added only between visible pieces.
-    if (sys === 2 || sys === 3) {
-      const off = sys === 2 ? (i % 2 === 1 ? offset * PL : 0) : (i % 3) * (PL / 3);
-      const segs = [];
-      let x = 0;
-      let pid = 0;
-      let nextRemainder = 0;
-      let nextSourceId = null;
-      let firstStock = true;
-      const carryVisible = Math.max(0, carriedRemainder - off);
-      const consumedOffset = Math.max(0, off - carriedRemainder);
-
-      if (carryVisible > 1e-7) {
-        const width = Math.min(carryVisible, W);
-        segs.push({ x, w: width, type: "offcut", sourceId: carriedSourceId });
-        x += width;
-      }
-      while (x < W - 1e-7) {
-        if (x > 0 && horizontalGap > 0) {
-          if (W - x <= horizontalGap + 1e-7) break;
-          segs.push({ x, w: horizontalGap, type: "joint" });
-          x += horizontalGap;
-        }
-        const skipped = firstStock ? consumedOffset : 0;
-        const availableStock = PL - skipped;
-        const width = Math.min(availableStock, W - x);
-        if (width <= 1e-7) break;
-        const isFull = skipped === 0 && width >= PL - 1e-7;
-        const type = isFull ? "full" : "cut";
-        const sourceId = type === "cut" ? getSourceId(cutIndex++) : undefined;
-        segs.push({ x, w: width, type, pid: isFull ? pid++ : undefined, sourceId });
-        x += width;
-        if (type === "cut" && width < availableStock - 1e-7 && availableStock - width >= minJ) {
-          nextRemainder = availableStock - width;
-          nextSourceId = sourceId;
-        }
-        firstStock = false;
-        if (!isFull && width < availableStock - 1e-7) break;
-      }
-      carriedRemainder = nextRemainder;
-      carriedSourceId = nextSourceId;
-      if (mirror) {
-        segs.forEach(s => { s.x = W - s.x - s.w; });
-        segs.reverse();
-      }
-      rows.push({ segs, h: rowDefs[i].h, jointAfter: rowDefs[i].jointAfter });
-      continue;
-    }
-  }
-  return rows;
+  return layStandardRows(W, rowDefs, PL, offset, minJ, sys, horizontalGap, startOff, mirror);
 }
 
 function emptyLayoutResult() {

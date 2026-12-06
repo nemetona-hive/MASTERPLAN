@@ -101,17 +101,29 @@ when joints are present, so both the preview and the cut list keep that chain.
 ### Minimum usable length
 
 **Min usable length** (`sh.minJ`, default 100 mm, labelled "Min remainder"
-until 2026-12-06) is the shortest offcut worth reusing. A cut panel's leftover
-at least that long opens the next row; a shorter one is waste, and the next
-row starts on fresh stock. It applies the same way with and without joints.
+until 2026-12-06) does two things in Straight, Shifted and Stepped, with and
+without joints. Both live in `layStandardRow` in `simulation.js`, which both
+row simulators (`simulate`, `simulateJointed`) build their rows with.
 
-It never limits the pieces in the layout. A row that ends on a sliver shorter
-than it still gets that sliver, cut from a panel. It used to be drawn as an
-uncovered `gap` that made the layout **Invalid** ("Uncovered gaps — increase
-min remainder…"), though the piece is simply cut and laid; that path, its
-summary rows, the drawing's hatch and the cut list's gap warning are gone. A
-rule that moves joints so no piece falls under a minimum (Gypsum's
-`MIN_END_PIECE`) is a different feature and not part of Pattern Layouts.
+- **No piece is shorter than it.** A row that would end on a shorter piece
+  has the difference trimmed off its *first* piece, so the whole panels after
+  it stay whole and every joint in the row moves (the user's choice,
+  2026-12-06, the same rule as Gypsum's `MIN_END_PIECE`): 835 · 1845 · 1845 ·
+  175 at 300 becomes 710 · 1845 · 1845 · 300. When the first piece cannot
+  spare that and stay at the minimum, the piece before the last gives it. A
+  row that would open on a sliver (an offset showing 220 of an offcut) opens
+  at the minimum instead and is laid again from there. A row of one piece, a
+  row with nothing that can give, and a minimum longer than a panel are laid
+  as they come; the rule never makes a piece shorter, and never leaves a hole.
+- **A leftover shorter than it is waste.** A cut panel's leftover at least
+  that long opens the next row; a shorter one is thrown away and the next row
+  starts on fresh stock.
+
+Before 2026-12-06 a row-end piece under the minimum was drawn as an uncovered
+`gap` that made the layout **Invalid** ("Uncovered gaps — increase min
+remainder…"). That path, its summary rows, the drawing's hatch and the cut
+list's gap warning are gone. Long/Short (S4) does not apply the piece rule:
+its short piece is whatever the long pieces leave.
 
 When the four required dimensions first become valid, the first valid layout
 tied for that best count opens automatically. This is a readiness transition,
