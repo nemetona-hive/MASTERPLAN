@@ -232,24 +232,29 @@ const DEFAULT_GR = [
 
 const DEFAULT_MATERIAL_PRESETS = [
   {
-    name: "OSB-3 1250×2500",
-    length: 2500,
-    width: 1250
+    "name": "OSB-3 1250×2500",
+    "length": 2500,
+    "width": 1250
   },
   {
-    name: "KIPSPLAAT",
-    length: 2600,
-    width: 1200
+    "name": "KIPSPLAAT",
+    "length": 2600,
+    "width": 1200
   },
   {
-    name: "Välisvoodrilaud UYVK 18×120",
-    length: 6000,
-    width: 110
+    "name": "Välisvoodrilaud UYVK 18×120",
+    "length": 6000,
+    "width": 110
   },
   {
-    name: "Plaat 600×300",
-    length: 600,
-    width: 300
+    "name": "Plaat 600×300",
+    "length": 600,
+    "width": 300
+  },
+  {
+    "name": "VH 1845x188",
+    "length": 1845,
+    "width": 188
   }
 ];
 
@@ -258,6 +263,11 @@ const DEFAULT_SURFACE_PRESETS = [
     "name": "Default",
     "length": 3000,
     "width": 5000
+  },
+  {
+    "name": "VH koridor",
+    "length": 4700,
+    "width": 1080
   }
 ];
 
