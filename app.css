@@ -2976,10 +2976,7 @@ input[type="range"]:focus-visible {
 }
 
 .home-card {
-	display: flex;
-	flex-direction: column;
 	align-items: flex-start;
-	gap: var(--sp-3);
 	padding: 22px 20px;
 	border-radius: 12px;
 	border: 1px solid var(--edge);
@@ -3188,9 +3185,6 @@ input[type="range"]:focus-visible {
 
 	.home-brand {
 		order: 10;
-		flex-direction: row;
-		align-items: baseline;
-		gap: var(--sp-2);
 
 	}
 
@@ -3223,7 +3217,6 @@ input[type="range"]:focus-visible {
 
 	.home-card {
 		padding: 13px 15px;
-		gap: var(--sp-2);
 		border-radius: 10px;
 	}
 

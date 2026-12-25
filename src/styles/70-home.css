@@ -49,10 +49,7 @@
 }
 
 .home-card {
-	display: flex;
-	flex-direction: column;
 	align-items: flex-start;
-	gap: var(--sp-3);
 	padding: 22px 20px;
 	border-radius: 12px;
 	border: 1px solid var(--edge);
@@ -276,12 +273,9 @@
 		margin-block: 0;
 	}
 
-	/* Push brand below cards, display it inline and small */
+	/* Push brand below cards, small */
 	.home-brand {
 		order: 10;
-		flex-direction: row;
-		align-items: baseline;
-		gap: var(--sp-2);
 		/* No opacity. The note this replaces said 0.6 dropped below 4.5:1 and
 		   settled on 0.75 — which was still 3.10:1 for the name and 3.84:1 for
 		   the sub on verdant, because the figure was picked against one theme.
@@ -319,7 +313,6 @@
 
 	.home-card {
 		padding: 13px 15px;
-		gap: var(--sp-2);
 		border-radius: 10px;
 	}
 

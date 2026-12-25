@@ -136,7 +136,7 @@ same thing would be a cost with no reader.
 
 | Global | Purpose |
 |---|---|
-| `PAGES` | Navigation page definitions (id, label, title, desc, icon, noNav) — a flat list |
+| `PAGES` | Navigation page definitions (id, label, title, icon, noNav) — a flat list |
 | `SYSTEMS` | Layout system metadata (id, title, subtitle — subtitle can be a function) |
 | `DEFAULT_SH` | Initial surface-layout state. Job dimensions (W, H, PPi, PLa) are blank; layout choices and engine settings have defaults. |
 | `DEFAULT_SYM` | Initial symmetric-layout state. Room and panel widths are blank; layout choices retain defaults. |

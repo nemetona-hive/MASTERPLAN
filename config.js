@@ -114,56 +114,47 @@ var PAGES = [{
   id: "home",
   label: "Home",
   title: "HIVE",
-  desc: "",
   icon: "home",
   noNav: true
 }, {
   id: "pattern-layout",
   label: "Pattern Layouts",
   title: "Pattern Layouts",
-  desc: "Compare four row-based panel layouts and their material counts.",
   icon: "rows-3"
 }, {
   id: "symmetric-layout",
   label: "Axial Alignment",
   title: "Axial Alignment",
-  desc: "Align full panels on an axis with balanced edge pieces.",
   icon: "columns-2"
 }, {
   id: "concrete",
   label: "Concrete",
   title: "Concrete",
-  desc: "Estimate bags, mass and cost from area and layer thickness.",
   icon: "layer-group"
 }, {
   id: "gypsum",
   label: "Gypsum",
   title: "Gypsum",
-  desc: "Lay out plasterboard on walls and ceilings and count sheets, screws, joint filler and tape.",
   icon: "gypsum"
 }, {
   id: "pipe-wrap",
   label: "Pipe Wrap",
   title: "Pipe Wrap Calculator",
-  desc: "Calculate wrap length from pipe diameter, material thickness, overlap and gap.",
   icon: "ring"
 }, {
   id: "golden-ratio",
   label: "Golden Ratio φ",
   title: "Golden Ratio φ",
-  desc: "Build φ-based proportion series from saved base values.",
   icon: "golden-phi"
 }, {
   id: "guider",
   label: "Guider",
   title: "Guider",
-  desc: "Reference diagrams for simple and two-way lighting circuits.",
   icon: "guider"
 }, {
   id: "timesheet",
   label: "Timesheet",
   title: "Timesheet",
-  desc: "Calculate worked time across multiple rows and copy the decimal total.",
   icon: "clock"
 }];
 
