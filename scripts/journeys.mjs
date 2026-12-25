@@ -214,6 +214,13 @@ try {
   await touchPage.evaluate(() => window.dispatchEvent(new Event("orientationchange")));
   await touchPage.waitForTimeout(100);
   check(await touchPage.getByRole("button", { name: "Open menu", exact: true }).getAttribute("aria-expanded") === "false", "Orientation change closes mobile navigation");
+  await touchPage.getByRole("button", { name: "Open menu", exact: true }).tap();
+  const unseen = await touchPage.evaluate(() => {
+    const floor = document.querySelector(".nav").getBoundingClientRect().bottom + 1;
+    return [...document.querySelectorAll(".nav-btn")].filter(b => b.getBoundingClientRect().bottom > floor).map(b => b.textContent);
+  });
+  check(!unseen.length, `A phone on its side shows every page in the menu (hidden: ${unseen.join(", ")})`);
+  await touchPage.getByRole("button", { name: "Close menu", exact: true }).tap();
 
   /* The page is empty when layout.mjs measures it, so the times have to be typed to see whether they fit. */
   for (const width of [390, 360, 320]) {

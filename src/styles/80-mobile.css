@@ -374,10 +374,16 @@
 		font-size: var(--fs-sm);
 	}
 
-	/* Tighter nav to leave more room for content */
+	/* Two columns and enough height for all of them: one column at 40dvh showed
+	   two pages of the eight. */
+	.nav.nav-mobile-open .nav-items {
+		display: grid;
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+	}
+
 	.nav {
-		max-height: 40vh;
-		max-height: 40dvh;
+		max-height: 64vh;
+		max-height: 64dvh;
 		padding: var(--sp-1) var(--sp-2);
 		gap: var(--sp-1);
 	}
@@ -387,7 +393,7 @@
 	}
 
 	/* Deliberately BELOW the rail step, and the only place that is true.
-	   Landscape on a phone has about 40vh of nav to give and eight items to put
+	   Landscape on a phone has about 64vh of nav to give and four rows to put
 	   in it; the step loses to the constraint here. Written as a literal rather
 	   than borrowed from --ctl-h-lg, because the data-view scale has no
 	   authority over the rail and reading one here would imply it does. */

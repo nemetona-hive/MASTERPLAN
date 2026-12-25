@@ -229,7 +229,8 @@ is what makes the identity key sound — keep it that way.
 - Every phone uses one set of small sizes (11, 12, 14px), set in the mobile block:
   the desktop's 9px is too small to read there (the user's choice, 2026-12-25)
 - Nav collapses to hamburger on mobile, sidebar on desktop. Its icon is drawn at
-  22px and answers a tap over the 44px touch step (`.nav-menu-icon::before`)
+  22px and answers a tap over the 44px touch step (`.nav-menu-icon::before`).
+  On its side a phone lists the pages in two columns, so all of them show
 - `isMobile` state in App.jsx tracks the media query itself (`change`), not
   `resize` — one re-render per real crossing rather than one per URL-bar nudge.
   Back and forward close the drawer too: the page changed underneath it.

@@ -54,7 +54,7 @@ Two deliberate departures from that step, both in `80-mobile.css`:
 |---|---|---|
 | below 768px | `--ctl-h-touch` (44px) | the finger floor wins over the rail's own step |
 | below 360px | `--nav-ctl-h` (40px) | back down to the step — the list is what has to fit |
-| landscape phone | `36px` | below the step, and the only place that is true: about 40vh of nav for eight items. Written as a literal rather than borrowed from `--ctl-h-lg`, because the data-view scale has no authority over the rail and reading one here would imply it does |
+| landscape phone | `36px` | below the step, and the only place that is true: about 64vh of nav for four rows of two. Written as a literal rather than borrowed from `--ctl-h-lg`, because the data-view scale has no authority over the rail and reading one here would imply it does |
 
 Compose `.ctl-ghost`, `.ctl-danger` (destructive hover), `.ctl-sm` and
 `.ctl-icon` in the markup rather than writing a bespoke recipe — Timesheet's
