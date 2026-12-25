@@ -341,4 +341,27 @@ describe("the gypsum page", () => {
     fireEvent.click(screen.getByLabelText("Remove D1"));
     expect(screen.queryByText("D1")).toBe(null);
   });
+
+  it("shows a dash, and what to enter, for a figure nobody can know yet", () => {
+    render(<SheetGypsum />);
+    const row = label => [...document.querySelectorAll(".data-row")]
+      .find(r => r.querySelector(".data-row-lbl").textContent === label).querySelector(".data-row-val").textContent;
+    const card = () => [...document.querySelectorAll(".result-card-value, .result-card-note")].map(e => e.textContent);
+    expect(card()).toEqual(["—", "Enter length, width and height.", "—"]);
+    expect(["Surface area", "Net area", "Sheets from layout", "Screws"].map(row)).toEqual(["—", "—", "—", "—"]);
+    type("input-gyp-lenMm", 4000);
+    type("input-gyp-widMm", 3000);
+    type("input-gyp-heightMm", 2600);
+    expect(card()[1]).toBe("Enter the sheet size.");
+    expect(row("Net area")).toBe("36.40");
+    expect(row("Sheets from layout")).toBe("—");
+    type("input-gyp-sheetW", 1200);
+    type("input-gyp-sheetL", 2600);
+    expect(card()[0]).toMatch(/^\d+pcs$/);
+    // Boards are known; screws wait for their rate.
+    expect(row("Sheets from layout")).toMatch(/^\d+$/);
+    expect(row("Screws")).toBe("—");
+    type("input-gyp-screwRate", 20);
+    expect(row("Screws")).toBe("728");
+  });
 });

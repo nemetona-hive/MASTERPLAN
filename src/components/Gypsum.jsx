@@ -249,30 +249,33 @@ function CalculationDetails({ takeOff, room }) {
   const fillerRate = compound.rate !== null ? ` (${compound.rate} kg/m)` : "";
   /* No filler rate typed or picked: the joint rows (filler and tape) go. */
   const hasFiller = tape.needed;
+  /* A figure still waiting for a field is a dash, as on Concrete. */
+  const measured = takeOff.room !== null, ready = takeOff.ready;
+  const shown = (known, value) => (known ? value : "—");
   return (
     <div className="section unboxed">
       <div className="section-head"><span>Calculation Details</span></div>
       <div className="section-body">
         <Stack className="section-pad" gap={1}>
-          <Row label="Surface area" value={area.gross.toFixed(2)} unit="m²" />
+          <Row label="Surface area" value={shown(measured, area.gross.toFixed(2))} unit="m²" />
           {area.openings > 0 && <Row label="Openings" value={`−${area.openings.toFixed(2)}`} unit="m²" />}
           {area.excluded > 0 && <Row label="Rows left out" value={`−${area.excluded.toFixed(2)}`} unit="m²" />}
-          <Row label="Net area" value={area.net.toFixed(2)} unit="m²" />
-          {takeOff.layers > 1 && <Row label="Boarded area (2 layers)" value={area.boarded.toFixed(2)} unit="m²" />}
-          <Row label="Sheets from layout" value={sheets.layout} unit="pcs" />
-          <Row label={`With ${sheets.waste}% waste`} value={sheets.exact.toFixed(1)} unit="pcs" />
-          {(!glued || screws.area > 0) && <Row label={glued ? "Ceiling screws" : "Screws"} value={screws.count} unit="pcs" />}
-          {adhesive && <Row label="Adhesive" value={adhesive.kg.toFixed(1)} unit="kg" />}
-          {adhesive?.bagKg && <Row label={`Adhesive bags (${adhesive.bagKg} kg)`} value={adhesive.bags} unit="pcs" />}
+          <Row label="Net area" value={shown(measured, area.net.toFixed(2))} unit="m²" />
+          {takeOff.layers > 1 && <Row label="Boarded area (2 layers)" value={shown(measured, area.boarded.toFixed(2))} unit="m²" />}
+          <Row label="Sheets from layout" value={shown(ready, sheets.layout)} unit="pcs" />
+          <Row label={`With ${sheets.waste}% waste`} value={shown(ready, sheets.exact.toFixed(1))} unit="pcs" />
+          {(!glued || screws.area > 0) && <Row label={glued ? "Ceiling screws" : "Screws"} value={shown(ready && screws.rate !== null, screws.count)} unit="pcs" />}
+          {adhesive && <Row label="Adhesive" value={shown(ready && adhesive.rate !== null, adhesive.kg.toFixed(1))} unit="kg" />}
+          {adhesive?.bagKg && <Row label={`Adhesive bags (${adhesive.bagKg} kg)`} value={shown(ready && adhesive.rate !== null, adhesive.bags)} unit="pcs" />}
           {hasFiller && <>
-            <Row label="Joints filled" value={compound.length.toFixed(1)} unit="m" />
+            <Row label="Joints filled" value={shown(ready, compound.length.toFixed(1))} unit="m" />
             {compound.skim && <>
-              <Row label={`Filler for joints${fillerRate}`} value={compound.jointKg.toFixed(1)} unit="kg" />
-              <Row label={`Surface skim ${compound.skim.mm} mm (${compound.skim.area.toFixed(2)} m²)`} value={compound.skim.kg.toFixed(1)} unit="kg" />
+              <Row label={`Filler for joints${fillerRate}`} value={shown(ready, compound.jointKg.toFixed(1))} unit="kg" />
+              <Row label={`Surface skim ${compound.skim.mm} mm (${compound.skim.area.toFixed(2)} m²)`} value={shown(ready, compound.skim.kg.toFixed(1))} unit="kg" />
             </>}
-            <Row label={compound.skim ? "Joint filler, total" : `Joint filler${fillerRate}`} value={compound.kg.toFixed(1)} unit="kg" />
-            {compound.bagKg && <Row label={`Filler bags (${compound.bagKg} kg)`} value={compound.bags} unit="pcs" />}
-            <Row label="Joint tape" value={tape.total.toFixed(1)} unit="m" />
+            <Row label={compound.skim ? "Joint filler, total" : `Joint filler${fillerRate}`} value={shown(ready, compound.kg.toFixed(1))} unit="kg" />
+            {compound.bagKg && <Row label={`Filler bags (${compound.bagKg} kg)`} value={shown(ready, compound.bags)} unit="pcs" />}
+            <Row label="Joint tape" value={shown(ready, tape.total.toFixed(1))} unit="m" />
           </>}
 
           <div className="pw-formula-wrap pw-formula-wrap--lead">
@@ -354,8 +357,7 @@ function SheetsCard({ sheets, note, cost, costNote = null, ready, onPrint, print
       <div className="result-card-primary">
         <span className="result-card-title">Sheets Needed</span>
         <span className="result-card-value">
-          {sheets}
-          <span className="result-card-unit">pcs</span>
+          {ready ? <>{sheets}<span className="result-card-unit">pcs</span></> : "—"}
         </span>
         <span className="result-card-note">{note}</span>
       </div>
@@ -380,7 +382,7 @@ function ResultCard({ takeOff, onPrint }) {
   return (
     <div className="gyp-result-wrap">
       <SheetsCard ready={ready} onPrint={onPrint} sheets={sheets.toBuy}
-        note={`layout: ${sheets.layout} · +${sheets.waste}% waste`} cost={sheets.total}
+        note={ready ? `layout: ${sheets.layout} · +${sheets.waste}% waste` : takeOff.missing} cost={ready ? sheets.total : null}
         printTitle={ready ? "Take-off sheet — opens the print dialog, where Save as PDF is" : "Enter the surface and sheet size first"} />
     </div>
   );

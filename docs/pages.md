@@ -213,6 +213,10 @@ a second layer. All figures, and the diagrams, come from
   offered with Full board each, where there is nothing to share. The printed
   Surfaces table has the same figure as a Boards column, times the surface's
   count, and its note says why the column can add up to more than the order.
+- **A figure still waiting for a field is a dash**, never 0, as on Concrete.
+  The result card says what to enter (`takeOff.missing`, the short form of
+  `issue`; its phone bar shows the dash alone), and Calculation Details shows
+  the areas once the size is in and the rest once there are boards to count.
 - **Walls can be left out** (rooms only, per room, `excludedWalls`, added
   2026-11-05). A Wall A–D toggle row under the wall height; a lit wall is
   boarded, and each one turns off on its own. A wall left out is dropped

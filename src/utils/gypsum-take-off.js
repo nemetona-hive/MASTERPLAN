@@ -609,6 +609,8 @@ export function buildGypsumTakeOff(fields) {
       : room && skipWalls.length === 4 && !ceiling ? "Every wall is left out — include one, or board the ceiling."
       : allLeftOut ? "Every row is left out — click a row label to include it again."
       : "Enter valid dimensions to finish the estimate.",
+    /* The result card's short form of it, while there is something to enter. */
+    missing: ready ? null : !dimsReady ? (room ? "Enter length, width and height." : "Enter width and height.") : !sheetReady ? "Enter the sheet size." : "Nothing to count.",
     warning: misfits.length
       ? `${misfits.map(o => room ? `${o.label} (wall ${o.wall})` : o.label).join(", ")} ${misfits.length === 1 ? "does" : "do"} not fit on ${misfits.length === 1 ? "its" : "their"} wall and ${misfits.length === 1 ? "is" : "are"} left out.`
       : invalid.length ? `${invalid.map(o => o.label).join(", ")}: ${invalid.some(o => !(o.w > 0 && o.h > 0)) ? "enter a width and height." : "enter the position and sill as plain numbers in mm, or leave them empty."}`
