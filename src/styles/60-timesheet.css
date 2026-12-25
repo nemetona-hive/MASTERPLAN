@@ -123,6 +123,12 @@
 	height: 32px;
 }
 
+/* The example lunch, lighter than the browser's own grey, which is too faint
+   here to read. */
+.ts-input::placeholder {
+	color: var(--text-subtle);
+}
+
 /* Duration / Decimal cells ------------------------------------------------ */
 
 .ts-duration,
@@ -300,6 +306,33 @@
 	.ts-remove {
 		--ctl-h: var(--ctl-h-md);
 		height: var(--ctl-h-md);
+	}
+
+	/* As tall as the fields beside it, so the four small labels line up. */
+	.ts-duration {
+		height: var(--ctl-h-lg);
+	}
+}
+
+/* A small phone: "16:00" at the 16px a field needs to stop iOS zooming is wider
+   than the cell the grid above leaves it, so the insets give way instead. */
+@media (max-width: 389px) {
+	.ts-section {
+		padding-inline: var(--sp-2);
+	}
+
+	.ts-section .section-pad {
+		padding-inline: 0;
+	}
+
+	.ts-grid-row {
+		grid-template-columns: 1fr 1fr 48px 56px 32px;
+		padding-inline: var(--sp-1);
+	}
+
+	.ts-input,
+	.ts-duration {
+		padding-inline: var(--sp-1);
 	}
 }
 

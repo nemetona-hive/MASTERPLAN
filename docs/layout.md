@@ -54,7 +54,9 @@ edge at 360px — while Timesheet's, built from these classes, was fine.
 by a tint (`--row-hl-bg`, `--row-hl-radius`, `--row-hl-fade` in 00-base.css) on
 hover, focus and the active row — never an outline, which collided with the
 first input and the remove button. `.ts-grid-hd` and `.ts-grid-row` carry the
-same inline padding so headings stay over their columns. The footer pair is
+same inline padding so headings stay over their columns. Below 390px the insets
+round the grid shrink instead of the fields: a five-character time at 16px did
+not fit its cell on a 360px phone. The footer pair is
 styled under `.ts-page` only (uppercase subtle label left, figure right); the
 shared `.result-card-footer-*` names are still unstyled elsewhere.
 

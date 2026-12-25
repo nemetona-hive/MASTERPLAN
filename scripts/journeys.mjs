@@ -191,6 +191,17 @@ try {
   await touchPage.waitForTimeout(100);
   check(await touchPage.getByRole("button", { name: "Open menu", exact: true }).getAttribute("aria-expanded") === "false", "Orientation change closes mobile navigation");
 
+  /* The page is empty when layout.mjs measures it, so the times have to be typed to see whether they fit. */
+  for (const width of [390, 360, 320]) {
+    await touchPage.setViewportSize({ width, height: 740 });
+    await touchPage.goto(`${base}/#timesheet`);
+    await touchPage.locator("#ts-start-1").fill("22:00");
+    await touchPage.locator("#ts-end-1").fill("16:45");
+    await touchPage.locator("#ts-lunch-1").fill("1:00");
+    const cut = await touchPage.locator(".ts-input").evaluateAll(list => list.filter(el => el.scrollWidth > el.clientWidth + 1).map(el => el.value));
+    check(!cut.length, `Timesheet times fit their fields at ${width}: ${cut}`);
+  }
+
   /* Scrolling past the Guider's graph with a finger on it must not set a value. */
   await touchPage.setViewportSize({ width: 390, height: 844 });
   await touchPage.goto(`${base}/#guider`);
