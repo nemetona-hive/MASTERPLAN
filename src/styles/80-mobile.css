@@ -72,6 +72,11 @@
 @media (max-width: 768px), (max-height: 500px) and (max-width: 950px) {
 
 	:root {
+		/* One set for every phone. A 390px phone used to keep the desktop's 9, 10
+		   and 13, smaller than a 360px one showed. */
+		--fs-xs: 11px;
+		--fs-sm: 12px;
+		--fs-md: 14px;
 		--row-h: 22px;
 		--form-control-h: var(--ctl-h-lg);
 	}
@@ -425,12 +430,6 @@
 }
 
 @media (max-width: 360px) {
-	:root {
-		--fs-xs: 12px;
-		--fs-sm: 11px;
-		--fs-md: 14px;
-	}
-
 	/* Back down to the rail's own step from the touch floor above. On a 360px
 	   phone the list is what has to fit, and 4px per item over eight items is
 	   a whole item's worth of scroll. */

@@ -3276,6 +3276,10 @@ input[type="range"]:focus-visible {
 @media (max-width: 768px), (max-height: 500px) and (max-width: 950px) {
 
 	:root {
+
+		--fs-xs: 11px;
+		--fs-sm: 12px;
+		--fs-md: 14px;
 		--row-h: 22px;
 		--form-control-h: var(--ctl-h-lg);
 	}
@@ -3576,11 +3580,6 @@ input[type="range"]:focus-visible {
 }
 
 @media (max-width: 360px) {
-	:root {
-		--fs-xs: 12px;
-		--fs-sm: 11px;
-		--fs-md: 14px;
-	}
 
 	.nav-btn {
 		min-height: var(--nav-ctl-h);
