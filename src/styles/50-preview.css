@@ -756,7 +756,6 @@
 
 .guider-msg {
 	font-size: var(--fs-md);
-	color: var(--text-muted);
 }
 
 .guider-msg--error {

@@ -9,7 +9,7 @@ import { ProjectSection } from "./ProjectMenu.jsx";
    it, and its card head is the one the pipe calculator uses (.guider-card-head).
    A connection's `wire` picks its dot's colour, the same one the diagram and
    its legend draw that wire in. */
-function WiringGuide({ title, desc, connections, children }) {
+function WiringGuide({ title, desc, connections, viewBox, name, children }) {
   return (
     <Stack gap={4}>
       <div className="preview-head">
@@ -21,7 +21,9 @@ function WiringGuide({ title, desc, connections, children }) {
 
       <div className="sys-block">
         <div className="guider-card-head">Skeem</div>
-        <div className="guider-wire-body">{children}</div>
+        <div className="guider-wire-body">
+          <svg viewBox={viewBox} width="100%" aria-label={name} role="img" className="guider-wire-svg">{children}</svg>
+        </div>
       </div>
 
       <div className="sys-block">
@@ -40,6 +42,52 @@ function WiringGuide({ title, desc, connections, children }) {
   );
 }
 
+/* The parts both diagrams are drawn from. A wire's name picks its colour, the
+   one its dot has in the list (.guider-conn-dot--*). A switch's lever is drawn
+   floating, touching no output, so a drawing claims no switch position. */
+const WIRE = { phase: "var(--viz-carry)", neutral: "var(--accent)", traveller: "var(--sys-s3)" };
+
+const Wire = ({ wire, at: [x1, y1, x2, y2] }) =>
+  <line x1={x1} y1={y1} x2={x2} y2={y2} stroke={WIRE[wire]} strokeWidth="2" />;
+const Supply = ({ at: [cx, cy], r }) => <circle cx={cx} cy={cy} r={r} fill="var(--text)" />;
+const Contact = ({ at: [cx, cy] }) =>
+  <circle cx={cx} cy={cy} r="4.5" fill="none" stroke="var(--text)" strokeWidth="2" />;
+const Words = ({ at: [x, y], as, children }) =>
+  <text x={x} y={y} textAnchor={as === "label" || as === "legend" ? undefined : "middle"} className={`guider-wire-${as}`}>{children}</text>;
+
+function Switch({ at: [x, y], name, contacts, lever: [x1, y1, x2, y2] }) {
+  return (
+    <>
+      <rect x={x} y={y} width="140" height="100" rx="5" fill="none"
+        stroke="var(--text-subtle)" strokeWidth="1.2" strokeDasharray="6 3" />
+      {contacts.map(at => <Contact key={at} at={at} />)}
+      <line x1={x1} y1={y1} x2={x2} y2={y2} stroke="var(--text)" strokeWidth="2" strokeLinecap="round" />
+      <Words as="caption" at={[x + 70, y + 117]}>{name}</Words>
+    </>
+  );
+}
+
+function Lamp({ at: [x, y], r, arm, nameY }) {
+  return (
+    <>
+      <circle cx={x} cy={y} r={r} fill="none" stroke="var(--text-muted)" strokeWidth="2.2" />
+      {[-arm, arm].map(a => (
+        <line key={a} x1={x + a} y1={y - arm} x2={x - a} y2={y + arm}
+          stroke="var(--text-muted)" strokeWidth="1.8" strokeLinecap="round" />
+      ))}
+      <Words as="name" at={[x, nameY]}>Valgusti</Words>
+    </>
+  );
+}
+
+const Legend = ({ at: [x, y], length, rows }) => rows.map(([wire, text], i) => (
+  <React.Fragment key={wire}>
+    <line x1={x} y1={y + 17 * i} x2={x + length} y2={y + 17 * i}
+      stroke={WIRE[wire]} strokeWidth="2.2" strokeLinecap="round" />
+    <Words as="legend" at={[x + length + 7, y + 17 * i + 4]}>{text}</Words>
+  </React.Fragment>
+));
+
 const LIHTLULITI_CONNECTIONS = [
   { n: "1", wire: "phase", text: "Toite faas (L) → lüliti sisend" },
   { n: "2", wire: "phase", text: "Lüliti väljund → valgusti" },
@@ -48,114 +96,21 @@ const LIHTLULITI_CONNECTIONS = [
 
 function GuiderLihtluliti() {
   return (
-    <WiringGuide title="Lihtlüliti" desc="Valgusti ja lüliti skeem — 1-juhtmeline lülitus" connections={LIHTLULITI_CONNECTIONS}>
-      <svg
-        viewBox="0 0 560 330"
-        width="100%"
-        aria-label="Valgusti ja lüliti skeem"
-        role="img"
-        className="guider-wire-svg"
-      >
-        {/*
-          Key coordinates
-          ───────────────────────────────────────────
-          Toide L junction:   (110, 170)
-          Toide N junction:   (110, 260)
-          Switch left pin:    (175, 170)
-          Switch right pin:   (275, 170)
-          Switch box:         x=155..295  y=120..220  (square, matches Veksellüliti)
-          Vertical rise x:    275, y 170→80
-          Lamp centre:        (380, 80)   r=34
-          Lamp left edge:     (346, 80)
-          Lamp right edge:    (414, 80)
-          Neutral rail right: x=460, y 260→80
-          ───────────────────────────────────────────
-        */}
-
-        {/* ── Toide L → switch left pin: straight horizontal ── */}
-        <line x1="110" y1="170" x2="175" y2="170"
-          stroke="var(--viz-carry)" strokeWidth="2" />
-
-        {/* ── Switch right → rise → lamp left ── */}
-        <line x1="275" y1="170" x2="275" y2="80"
-          stroke="var(--viz-carry)" strokeWidth="2" />
-        <line x1="275" y1="80" x2="346" y2="80"
-          stroke="var(--viz-carry)" strokeWidth="2" />
-
-        {/* ── Neutral bus ── */}
-        <line x1="110" y1="260" x2="460" y2="260"
-          stroke="var(--accent)" strokeWidth="2" />
-        <line x1="460" y1="260" x2="460" y2="80"
-          stroke="var(--accent)" strokeWidth="2" />
-        <line x1="414" y1="80" x2="460" y2="80"
-          stroke="var(--accent)" strokeWidth="2" />
-
-        {/* ── Supply junction dots ── */}
-        <circle cx="110" cy="170" r="4.5" fill="var(--text)" />
-        <circle cx="110" cy="260" r="4.5" fill="var(--text)" />
-
-        {/* ── Toide labels ── */}
-        {/* L */}
-        <text x="14" y="170"
-          className="guider-wire-label">
-          Toide L
-        </text>
-        {/* N */}
-        <text x="14" y="260"
-          className="guider-wire-label">
-          Toide N
-        </text>
-
-        {/* ── Switch box (dashed, square — matches Veksellüliti) ── */}
-        <rect x="155" y="120" width="140" height="100" rx="5"
-          fill="none"
-          stroke="var(--text-subtle)"
-          strokeWidth="1.2"
-          strokeDasharray="6 3" />
-        {/* common — left side, open circle */}
-        <circle cx="175" cy="170" r="4.5" fill="none" stroke="var(--text)" strokeWidth="2" />
-        {/* output — right side, open circle */}
-        <circle cx="275" cy="170" r="4.5" fill="none" stroke="var(--text)" strokeWidth="2" />
-        {/* lever — from common, angled toward output, OPEN (floating, short) */}
-        <line x1="175" y1="170" x2="220" y2="154"
-          stroke="var(--text)" strokeWidth="2" strokeLinecap="round" />
-        {/* Lüliti label below box */}
-        <text x="225" y="237" textAnchor="middle"
-          className="guider-wire-caption">
-          Lüliti
-        </text>
-
-        {/* ── Lamp (Valgusti) ── */}
-        {/* outer circle */}
-        <circle cx="380" cy="80" r="34"
-          fill="none"
-          stroke="var(--text-muted)"
-          strokeWidth="2.2" />
-        {/* X — cross */}
-        <line x1="356" y1="56" x2="404" y2="104"
-          stroke="var(--text-muted)" strokeWidth="1.8" strokeLinecap="round" />
-        <line x1="404" y1="56" x2="356" y2="104"
-          stroke="var(--text-muted)" strokeWidth="1.8" strokeLinecap="round" />
-        {/* Valgusti label */}
-        <text x="380" y="30" textAnchor="middle"
-          className="guider-wire-name">
-          Valgusti
-        </text>
-
-        {/* ── Legend ── */}
-        <line x1="155" y1="292" x2="185" y2="292"
-          stroke="var(--viz-carry)" strokeWidth="2.2" strokeLinecap="round" />
-        <text x="192" y="296"
-          className="guider-wire-legend">
-          faas (L)
-        </text>
-        <line x1="155" y1="309" x2="185" y2="309"
-          stroke="var(--accent)" strokeWidth="2.2" strokeLinecap="round" />
-        <text x="192" y="313"
-          className="guider-wire-legend">
-          null (N)
-        </text>
-      </svg>
+    <WiringGuide title="Lihtlüliti" desc="Valgusti ja lüliti skeem — 1-juhtmeline lülitus" connections={LIHTLULITI_CONNECTIONS}
+      viewBox="0 0 560 330" name="Valgusti ja lüliti skeem">
+      <Wire wire="phase" at={[110, 170, 175, 170]} />
+      <Wire wire="phase" at={[275, 170, 275, 80]} />
+      <Wire wire="phase" at={[275, 80, 346, 80]} />
+      <Wire wire="neutral" at={[110, 260, 460, 260]} />
+      <Wire wire="neutral" at={[460, 260, 460, 80]} />
+      <Wire wire="neutral" at={[414, 80, 460, 80]} />
+      <Supply at={[110, 170]} r="4.5" />
+      <Supply at={[110, 260]} r="4.5" />
+      <Words as="label" at={[14, 170]}>Toide L</Words>
+      <Words as="label" at={[14, 260]}>Toide N</Words>
+      <Switch at={[155, 120]} name="Lüliti" contacts={[[175, 170], [275, 170]]} lever={[175, 170, 220, 154]} />
+      <Lamp at={[380, 80]} r={34} arm={24} nameY={30} />
+      <Legend at={[155, 292]} length={30} rows={[["phase", "faas (L)"], ["neutral", "null (N)"]]} />
     </WiringGuide>
   );
 }
@@ -170,154 +125,25 @@ const VEKSELLULITI_CONNECTIONS = [
 
 function GuiderVeksellulit() {
   return (
-    <WiringGuide title="Veksellüliti" desc="Valgusti ja kahe lülitiga skeem — 3-juhtmeline veksel" connections={VEKSELLULITI_CONNECTIONS}>
-      <svg
-        viewBox="0 0 660 320"
-        width="100%"
-        aria-label="Veksellüliti skeem"
-        role="img"
-        className="guider-wire-svg"
-      >
-        {/*
-          ── Coordinate map ───────────────────────────────────────────
-          L supply:   x=100, enters bottom, rises to L1 common at y=210
-          N supply:   x=220, enters bottom, rises straight to lamp y=92
-
-          Lamp centre: (220, 60) r=32
-
-          Lüliti 1 box: x=60..200, y=155..255
-            common (L in):     left side  (75,  205)
-            traveller A pin:   right side (185, 175)  — upper
-            traveller B pin:   right side (185, 235)  — lower
-            lever: from common (75,205) angled up-right, floating open
-                   endpoint ~(130, 188)  — does NOT reach traveller pin
-
-          Traveller wires:
-            A: y=175, x 185 → 475
-            B: y=235, x 185 → 475
-
-          Lüliti 2 box: x=460..600, y=155..255  (mirror of L1)
-            traveller A pin:   left side (475, 175)
-            traveller B pin:   left side (475, 235)
-            common (lamp out): right side (585, 205)
-            lever: from common (585,205) angled up-left, floating open
-                   endpoint ~(530, 188)
-
-          Switched phase: (585,205)→(620,205)→(620,60)→(252,60)
-          ─────────────────────────────────────────────────────────────
-        */}
-
-        {/* ── L supply: straight into L1 common, no jog ── */}
-        <line x1="75" y1="290" x2="75" y2="205"
-          stroke="var(--viz-carry)" strokeWidth="2" />
-        <circle cx="75" cy="290" r="4" fill="var(--text)" />
-        <text x="61" y="308"
-          className="guider-wire-label">
-          L
-        </text>
-
-        {/* ── N supply: straight to lamp bottom ── */}
-        <line x1="220" y1="290" x2="220" y2="92"
-          stroke="var(--accent)" strokeWidth="2" />
-        <circle cx="220" cy="290" r="4" fill="var(--text)" />
-        <text x="206" y="308"
-          className="guider-wire-label">
-          N
-        </text>
-
-        {/* ── Lamp ── */}
-        <circle cx="220" cy="60" r="32"
-          fill="none" stroke="var(--text-muted)" strokeWidth="2.2" />
-        <line x1="197" y1="37" x2="243" y2="83"
-          stroke="var(--text-muted)" strokeWidth="1.8" strokeLinecap="round" />
-        <line x1="243" y1="37" x2="197" y2="83"
-          stroke="var(--text-muted)" strokeWidth="1.8" strokeLinecap="round" />
-        <text x="220" y="16" textAnchor="middle"
-          className="guider-wire-name">
-          Valgusti
-        </text>
-
-        {/* ── Switched phase: L2 common → lamp right edge ── */}
-        <line x1="585" y1="205" x2="620" y2="205"
-          stroke="var(--viz-carry)" strokeWidth="2" />
-        <line x1="620" y1="205" x2="620" y2="60"
-          stroke="var(--viz-carry)" strokeWidth="2" />
-        <line x1="252" y1="60" x2="620" y2="60"
-          stroke="var(--viz-carry)" strokeWidth="2" />
-
-        {/* ── Traveller wires: both in the traveller colour, whichever one the
-             levers happen to make live in the drawn position ── */}
-        <line x1="185" y1="175" x2="475" y2="175"
-          stroke="var(--sys-s3)" strokeWidth="2" />
-        <line x1="185" y1="235" x2="475" y2="235"
-          stroke="var(--sys-s3)" strokeWidth="2" />
-
-        {/* ════ LÜLITI 1 ════ */}
-        <rect x="60" y="155" width="140" height="100" rx="5"
-          fill="none" stroke="var(--text-subtle)"
-          strokeWidth="1.2" strokeDasharray="6 3" />
-
-        {/* L1 common — left side, open circle */}
-        <circle cx="75" cy="205" r="4.5" fill="none" stroke="var(--text)" strokeWidth="2" />
-
-        {/* L1 traveller A — right side, open circle */}
-        <circle cx="185" cy="175" r="4.5" fill="none" stroke="var(--text)" strokeWidth="2" />
-        {/* L1 traveller B — right side, open circle */}
-        <circle cx="185" cy="235" r="4.5" fill="none" stroke="var(--text)" strokeWidth="2" />
-
-        {/* L1 lever — from common, angled toward traveller A, OPEN (floating, short) */}
-        <line x1="75" y1="205" x2="138" y2="182"
-          stroke="var(--text)" strokeWidth="2" strokeLinecap="round" />
-
-        {/* Lüliti 1 label */}
-        <text x="130" y="272" textAnchor="middle"
-          className="guider-wire-caption">
-          Lüliti 1
-        </text>
-
-        {/* ════ LÜLITI 2 ════ */}
-        <rect x="460" y="155" width="140" height="100" rx="5"
-          fill="none" stroke="var(--text-subtle)"
-          strokeWidth="1.2" strokeDasharray="6 3" />
-
-        {/* L2 traveller A — left side, open circle */}
-        <circle cx="475" cy="175" r="4.5" fill="none" stroke="var(--text)" strokeWidth="2" />
-        {/* L2 traveller B — left side, open circle */}
-        <circle cx="475" cy="235" r="4.5" fill="none" stroke="var(--text)" strokeWidth="2" />
-
-        {/* L2 common — right side, open circle */}
-        <circle cx="585" cy="205" r="4.5" fill="none" stroke="var(--text)" strokeWidth="2" />
-
-        {/* L2 lever — from common, angled toward traveller B, OPEN (floating, short, mirrored) */}
-        <line x1="585" y1="205" x2="522" y2="228"
-          stroke="var(--text)" strokeWidth="2" strokeLinecap="round" />
-
-        {/* Lüliti 2 label */}
-        <text x="530" y="272" textAnchor="middle"
-          className="guider-wire-caption">
-          Lüliti 2
-        </text>
-
-        {/* ── Legend ── */}
-        <line x1="240" y1="272" x2="265" y2="272"
-          stroke="var(--viz-carry)" strokeWidth="2.2" strokeLinecap="round" />
-        <text x="272" y="276"
-          className="guider-wire-legend">
-          faas (L)
-        </text>
-        <line x1="240" y1="289" x2="265" y2="289"
-          stroke="var(--accent)" strokeWidth="2.2" strokeLinecap="round" />
-        <text x="272" y="293"
-          className="guider-wire-legend">
-          null (N)
-        </text>
-        <line x1="240" y1="306" x2="265" y2="306"
-          stroke="var(--sys-s3)" strokeWidth="2.2" strokeLinecap="round" />
-        <text x="272" y="310"
-          className="guider-wire-legend">
-          veksel (kommuteeriv juhe)
-        </text>
-      </svg>
+    <WiringGuide title="Veksellüliti" desc="Valgusti ja kahe lülitiga skeem — 3-juhtmeline veksel" connections={VEKSELLULITI_CONNECTIONS}
+      viewBox="0 0 660 320" name="Veksellüliti skeem">
+      <Wire wire="phase" at={[75, 290, 75, 205]} />
+      <Supply at={[75, 290]} r="4" />
+      <Words as="label" at={[61, 308]}>L</Words>
+      <Wire wire="neutral" at={[220, 290, 220, 92]} />
+      <Supply at={[220, 290]} r="4" />
+      <Words as="label" at={[206, 308]}>N</Words>
+      <Lamp at={[220, 60]} r={32} arm={23} nameY={16} />
+      <Wire wire="phase" at={[585, 205, 620, 205]} />
+      <Wire wire="phase" at={[620, 205, 620, 60]} />
+      <Wire wire="phase" at={[252, 60, 620, 60]} />
+      {/* Both in the traveller colour, whichever one the levers point at. */}
+      <Wire wire="traveller" at={[185, 175, 475, 175]} />
+      <Wire wire="traveller" at={[185, 235, 475, 235]} />
+      <Switch at={[60, 155]} name="Lüliti 1" contacts={[[75, 205], [185, 175], [185, 235]]} lever={[75, 205, 138, 182]} />
+      <Switch at={[460, 155]} name="Lüliti 2" contacts={[[475, 175], [475, 235], [585, 205]]} lever={[585, 205, 522, 228]} />
+      <Legend at={[240, 272]} length={25}
+        rows={[["phase", "faas (L)"], ["neutral", "null (N)"], ["traveller", "veksel (kommuteeriv juhe)"]]} />
     </WiringGuide>
   );
 }

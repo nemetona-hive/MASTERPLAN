@@ -638,7 +638,9 @@ its category's `entries`, and there is no routing branch to forget.
   a `WiringGuide`: the page head, the diagram in a "Skeem" card and the
   numbered "Ühendused" list, with the card head the pipe calculator uses
   (`.guider-card-head`). A connection names its `wire` (`phase`, `neutral`,
-  `traveller`), which picks its dot's colour, the one the diagram draws it in.
+  `traveller`), which picks its dot's colour, the one the diagram draws it in. Both diagrams
+  are drawn from the same parts (`Wire`, `Contact`, `Switch`, `Lamp`,
+  `Legend`).
   Diagram text and the list are classes (`.guider-wire-*`, `.guider-conn-*`
   in `50-preview.css`); each SVG is a named `role="img"`.
 - The page's frame (title, empty state, the "Electrism" heading) is in
