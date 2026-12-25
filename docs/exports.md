@@ -96,6 +96,11 @@ last in `build-styles.js` — a new stylesheet must be added to `STYLE_SOURCES` 
 it is silently absent, which `npm run analyze:code` reports as an unregistered
 style.
 
+**A row is called what the drawing calls it.** The list numbers rows R1 first,
+whichever side R1 is laid from, because the drawing on the same sheet labels
+them that way; numbering from the top of the drawing made its R4 the list's
+Row 1. In a vertical layout the model says "Column" and "top to bottom".
+
 **The cut list carries the layout drawing, and it is the viz-card itself.** The
 model passes the computed layout through as `drawing` and `CutListSheet` renders
 it with `LayoutVisualization`, so the printed picture cannot drift from the

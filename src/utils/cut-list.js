@@ -31,7 +31,7 @@
  *   Which pieces go in which row, in order?      -> `rows`
  *   Where does each cut piece come from?         -> `panels`
  *
- * The second is the one worth printing. `simulate()` runs the remainder of a
+ * The second is the one worth printing. The simulation runs the remainder of a
  * cut panel into the START of the next row — the `cut` segment and the
  * following row's leading `offcut` share a `sourceId` — so one stock panel
  * yields two placed pieces in two different rows. A list that only said "row 3
@@ -42,8 +42,7 @@
  * ── Which dimension is which ──────────────────────────────────────────────
  *
  * Worth stating, because the two are easy to swap and the simulation's own
- * parameter names invite it: `simulate(W, H, PP, PL, …)` is called as
- * `simulate(sW, sH, PLa, PPi, …)`, so inside it **PL is PPi and PP is PLa**.
+ * parameter names invite it: inside it **PL is PPi**, the length.
  *
  * In the UI's terms, and the ones used here:
  *
@@ -62,27 +61,6 @@
    and the totals disagreeing between two formats. */
 const mm = value => Math.round(Number(value) * 10) / 10;
 
-/*
- * The rows in the order the screen shows them.
- *
- * `rowStart: "bottom"` reverses the drawing, and the printed list has to
- * follow: a sheet that numbers row 1 at the top while the preview numbers it at
- * the bottom is worse than no sheet, because both look right on their own. The
- * ordering rule lives here so the two cannot drift — `LayoutVisualization` does
- * the same thing to draw, and the day it stops, this is where the answer is.
- */
-function orderRows(rows, rowStart) {
-  const indexed = (rows || []).map((row, idx) => ({ row, idx }));
-  return rowStart === "bottom" ? indexed.reverse() : indexed;
-}
-
-const KINDS = {
-  full: "full",
-  cut: "cut",
-  offcut: "offcut",
-  edge: "edge"
-};
-
 /**
  * Builds the cut list for one computed layout, or null if there is nothing to
  * print.
@@ -95,23 +73,19 @@ export function buildCutList(result, sh, layout) {
   if (!result || !Array.isArray(result.rows) || !result.rows.length) return null;
 
   const meta = result.meta || {};
-  const ordered = orderRows(result.rows, sh && sh.rowStart);
-
-  /* Row numbers are the printed sheet's own, counting from the top of the
-     drawing down — never the simulation's array index, which runs bottom-up
-     when the pattern starts there. `sourceRow` keeps the original index so a
-     reader comparing against the app can find the same row. */
+  /* A row's number is the drawing's own label (R1, R2 …), and R1 is listed
+     first whichever side it is laid from: the sheet carries the drawing, so
+     the two have to call a row the same thing. */
   /* Rows narrower than the material, as the simulation found them
      (`result.ripped`): each piece in one is ripped along its length to the
      row's width. Keyed by the simulation's row index. */
   const ripBySource = new Map((result.ripped || []).map(r => [r.row, r]));
-  const rows = ordered.map(({ row, idx }, position) => ({
-    number: position + 1,
-    sourceRow: idx,
+  const rows = result.rows.map((row, idx) => ({
+    number: idx + 1,
     height: row.h === undefined ? null : mm(row.h),
     ripTo: ripBySource.has(idx) ? mm(ripBySource.get(idx).width) : null,
     pieces: (row.segs || []).filter(seg => seg.type !== "joint").map(seg => ({
-      kind: KINDS[seg.type] || seg.type,
+      kind: seg.type,
       width: mm(seg.w),
       // Only a cut and its offcut carry one, which is what makes it the join
       // between the two lists below.
@@ -122,10 +96,9 @@ export function buildCutList(result, sh, layout) {
   const stock = mm(meta.PPi || (sh && sh.PPi) || 0);
   const plan = result.stockPlan;
   if (!plan) return null;
-  const rowNumbers = new Map(rows.map(row => [row.sourceRow, row.number]));
   const panels = plan.panels.map(panel => {
     const pieces = panel.pieces.map(piece => ({
-      width: mm(piece.width), row: rowNumbers.get(piece.row), kind: piece.kind,
+      width: mm(piece.width), row: piece.row + 1, kind: piece.kind,
       ripTo: ripBySource.has(piece.row) ? mm(ripBySource.get(piece.row).width) : null
     }));
     const cut = pieces.find(piece => piece.kind !== "offcut") || pieces[0];
@@ -154,10 +127,9 @@ export function buildCutList(result, sh, layout) {
       length: stock
     },
     totals: {
-      full: count(KINDS.full),
-      cut: count(KINDS.cut),
-      offcut: count(KINDS.offcut),
-      edge: count(KINDS.edge),
+      full: count("full"),
+      cut: count("cut"),
+      offcut: count("offcut"),
       /* Stock panels to buy: every full panel placed, plus one per panel that
          had to be cut. An offcut is NOT bought — it is the other half of a
          panel already counted, and adding it is the double-count that turns a
@@ -171,9 +143,12 @@ export function buildCutList(result, sh, layout) {
     /* Rows narrower than the material, in sheet order: which row, the width
        its pieces are ripped to, what comes off each, and how many pieces. */
     ripped: rows.filter(row => row.ripTo !== null).map(row => {
-      const found = ripBySource.get(row.sourceRow);
+      const found = ripBySource.get(row.number - 1);
       return { row: row.number, width: mm(found.width), off: mm(found.off), pieces: found.pieces };
     }),
+    /* What a row is called and which way its pieces run, in this direction. */
+    rowName: meta.direction === "V" ? "Column" : "Row",
+    rowRun: meta.direction === "V" ? "top to bottom" : "left to right",
     rows,
     panels,
     /* The layout as the viz-card draws it, passed through untouched. The sheet

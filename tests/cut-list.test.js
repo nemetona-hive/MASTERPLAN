@@ -13,6 +13,7 @@ const sheet = (over = {}) => ({
   offset: 0.5, direction: "H", minJ: 100, startOff: 0, rowStart: "top", ...over
 });
 
+const narrowSheet = sheet({ H: 2100 });
 const layout = { id: "s1", title: "Straight" };
 const compute = sh => computeS1(sh);
 
@@ -114,19 +115,20 @@ describe("the cut list model", () => {
   });
 
   describe("row order", () => {
-    it("numbers rows the way the drawing shows them", () => {
-      /* rowStart: "bottom" reverses the preview. A sheet numbering row 1 at the
-         top while the preview numbers it at the bottom is worse than no sheet,
-         because both look right on their own. */
-      const top = buildCutList(compute(sheet()), sheet({ rowStart: "top" }), layout);
-      const bottom = buildCutList(compute(sheet()), sheet({ rowStart: "bottom" }), layout);
+    it("calls a row what the drawing beside it calls it, R1 first", () => {
+      /* The sheet prints the drawing, whose rows are labelled R1, R2 … from
+         where the pattern starts. Laid from the bottom, the list used to number
+         from the top, so the drawing's R4 was the list's Row 1. */
+      const top = buildCutList(compute(narrowSheet), narrowSheet, layout);
+      const from = { ...narrowSheet, rowStart: "bottom" };
+      const bottom = buildCutList(compute(from), from, layout);
+      expect(bottom.rows).toEqual(top.rows);
+      expect(bottom.ripped).toEqual([{ row: 4, width: 300, off: 300, pieces: 4 }]);
+    });
 
-      expect(top.rows.map(r => r.sourceRow)).toEqual(
-        [...bottom.rows.map(r => r.sourceRow)].reverse());
-      // Both number from 1 regardless; it is which row that changes.
-      expect(top.rows[0].number).toBe(1);
-      expect(bottom.rows[0].number).toBe(1);
-      expect(bottom.rows[0].sourceRow).toBe(top.rows.length - 1);
+    it("says column and top to bottom when the rows run down", () => {
+      const down = sheet({ direction: "V" });
+      expect(buildCutList(compute(down), down, layout)).toMatchObject({ rowName: "Column", rowRun: "top to bottom" });
     });
   });
 
@@ -164,7 +166,7 @@ describe("a row narrower than the material", () => {
     expect(result.summaryRows.some(r => r.hoverType === "ripped")).toBe(false);
   });
 
-  it("follows the printed row order and marks its pieces in both tables", () => {
+  it("marks its pieces in both tables", () => {
     const list = buildCutList(compute(narrow), narrow, layout);
     expect(list.ripped).toEqual([{ row: 4, width: 300, off: 300, pieces: 4 }]);
     expect(list.rows[3].ripTo).toBe(300);
@@ -173,8 +175,5 @@ describe("a row narrower than the material", () => {
     expect(toRowFour.length).toBeGreaterThan(0);
     expect(toRowFour.every(p => p.ripTo === 300)).toBe(true);
 
-    // Started from the bottom, the narrow row is printed first.
-    const fromBottom = { ...narrow, rowStart: "bottom" };
-    expect(buildCutList(compute(fromBottom), fromBottom, layout).ripped[0].row).toBe(1);
   });
 });

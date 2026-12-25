@@ -444,11 +444,12 @@ export function LayoutVisualization({ result, hoveredType, setHoveredType, rowSt
 
   // ── Main SVG layout ──
   if (!surfaceW || !surfaceH || !PPi || !PLa) return null;
-  const horzPanel = isV ? PLa : PPi;
-  const horzLabel = isS4 ? `${surfaceW} mm \u2014 long ${s4Long} mm` : `${surfaceW} mm \u2014 panel ${horzPanel} mm`;
-  const vertPanel = isV ? PPi : PLa;
-  const vertLabel = `${surfaceH} mm \u2014 row ${vertPanel} mm`;
+  const alongLabel = isS4 ? `long ${s4Long} mm` : `panel ${PPi} mm`;
+  const acrossLabel = `${isV ? "column" : "row"} ${PLa} mm`;
+  const horzLabel = `${surfaceW} mm \u2014 ${isV ? acrossLabel : alongLabel}`;
+  const vertLabel = `${surfaceH} mm \u2014 ${isV ? alongLabel : acrossLabel}`;
 
+  const offcuts = rects.filter(r => r.type === "offcut").length;
   // role="img" without a name announces as an unlabelled graphic. The
   // per-segment <title>s do not supply one for the diagram as a whole.
   const svgLabel = [
@@ -457,6 +458,7 @@ export function LayoutVisualization({ result, hoveredType, setHoveredType, rowSt
     `${result.rows.length} ${result.rows.length === 1 ? "row" : "rows"} running ${isV ? "vertically" : "horizontally"}`,
     isS4
       ? `${rects.filter(r => r.hoverKey === "long").length} long and ${rects.filter(r => r.hoverKey === "short").length} short pieces`
+      : offcuts ? `${result.stats.full} full, ${result.stats.cut} cut and ${offcuts} offcut pieces`
       : `${result.stats.full} full and ${result.stats.cut} cut pieces`,
     ...ripStrips.map(s => `row ${s.rowIndex + 1} ripped to ${Math.round(s.width)} mm`)
   ].join(", ") + ".";

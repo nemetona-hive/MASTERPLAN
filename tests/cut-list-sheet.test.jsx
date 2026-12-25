@@ -110,6 +110,31 @@ describe("the printed cut list", () => {
     expect(rows[0].querySelector(".cut-rip-note")).toBeNull();
   });
 
+  it("lists each row under the name its own drawing gives it, laid from either side", () => {
+    // Laid from the bottom, the 300 row is the drawing's R4 at the top.
+    const from = { ...sh, H: 2100, rowStart: "bottom" };
+    render(<CutListSheet list={buildCutList(computeS1(from), from, layout)} />);
+    const labels = [...document.querySelectorAll(".doc-sheet .layout-svg-row-label")]
+      .map(t => [Number(t.getAttribute("y")), t.textContent]).sort((a, b) => a[0] - b[0]);
+    expect(labels[0][1]).toBe("R4");
+    expect(document.querySelector(".doc-sheet-rip").textContent).toContain("Row 4 is 300 mm wide");
+  });
+
+  it("describes a vertical layout as columns, and each size on its own side", () => {
+    const down = { ...sh, direction: "V" };
+    render(<CutListSheet list={buildCutList(computeS1(down), down, layout)} />);
+    const sheet = document.querySelector(".doc-sheet");
+    expect(sheet.textContent).toContain("top to bottom");
+    expect(sheet.textContent).not.toMatch(/left to right|Row \d/);
+    expect(sheet.querySelector(".viz-legend-h").textContent).toBe("3000 mm — column 600 mm");
+    expect(sheet.querySelector(".viz-legend-v").textContent).toBe("2400 mm — panel 800 mm");
+  });
+
+  it("offers no kind in its legend that the list cannot hold", () => {
+    render(<CutListSheet list={list()} />);
+    expect(document.querySelector(".doc-sheet-legend").textContent).toBe("FullCutOffcut");
+  });
+
   it("carries no warning when the layout is sound", () => {
     render(<CutListSheet list={list()} />);
     expect(document.querySelector(".doc-sheet-warn")).toBeNull();

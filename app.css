@@ -5186,7 +5186,6 @@ input[type="range"]:focus-visible {
 	.cut-piece--full { border-color: #bbb; }
 	.cut-piece--cut { border-color: #111; border-width: 1pt; font-weight: var(--fw-bold); }
 	.cut-piece--offcut { border-color: #111; border-style: dashed; }
-	.cut-piece--edge { border-color: #111; }
 
 	.cut-ref {
 		font-size: 7pt;

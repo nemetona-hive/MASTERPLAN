@@ -36,8 +36,7 @@ const LANDSCAPE_RATIO = 1.05;
 const KIND_LABEL = {
   full: "Full",
   cut: "Cut",
-  offcut: "Offcut",
-  edge: "Edge"
+  offcut: "Offcut"
 };
 
 /* The model has already rounded to a tenth, so `String` is the whole of the
@@ -74,7 +73,7 @@ export function CutListSheet({ list }) {
 
   if (!list) return null;
 
-  const { surface, material, system, totals, panels, rows, ripped = [] } = list;
+  const { surface, material, system, totals, panels, rows, ripped = [], rowName, rowRun } = list;
   const ripPieces = ripped.reduce((n, r) => n + r.pieces, 0);
 
   return ReactDOM.createPortal(
@@ -104,7 +103,7 @@ export function CutListSheet({ list }) {
             along the length, and nothing else on the sheet would say so. */}
         {ripped.map(r => (
           <p key={r.row} className="doc-sheet-rip">
-            Row {r.row} is {mm(r.width)} mm wide, narrower than the {mm(material.width)} mm
+            {rowName} {r.row} is {mm(r.width)} mm wide, narrower than the {mm(material.width)} mm
             material: rip its {r.pieces} {r.pieces === 1 ? "piece" : "pieces"} to{" "}
             {mm(r.width)} mm ({mm(r.off)} mm off each).
           </p>
@@ -115,13 +114,13 @@ export function CutListSheet({ list }) {
         <section className="doc-sheet-block doc-sheet-block--table">
           <h2 className="doc-sheet-h2">Cuts</h2>
           <p className="doc-sheet-note">
-            One row per stock panel. Cut the listed pieces for their numbered rows.
+            One row per stock panel. Cut the listed pieces for their numbered {rowName.toLowerCase()}s.
             Saw kerf and fitting allowance are not included; allow for them before cutting.
           </p>
           <table className="doc-sheet-table">
             <thead>
               <tr>
-                <th>Panel</th><th>Pieces to cut → row</th><th>Waste</th>
+                <th>Panel</th><th>Pieces to cut → {rowName.toLowerCase()}</th><th>Waste</th>
               </tr>
             </thead>
             <tbody>
@@ -130,7 +129,7 @@ export function CutListSheet({ list }) {
                   <td className="cut-ref-cell">{panel.id}</td>
                   <td>{panel.pieces.map((piece, index) => (
                     <div key={index}>
-                      {mm(piece.width)} mm → Row {piece.row}
+                      {mm(piece.width)} mm → {rowName} {piece.row}
                       {piece.ripTo !== null && <span className="cut-rip-note">, rip to {mm(piece.ripTo)}</span>}
                     </div>
                   ))}</td>
@@ -143,14 +142,14 @@ export function CutListSheet({ list }) {
       )}
 
       <section className="doc-sheet-block doc-sheet-block--table">
-        <h2 className="doc-sheet-h2">Rows</h2>
+        <h2 className="doc-sheet-h2">{rowName}s</h2>
         <p className="doc-sheet-note">
-          Pieces in the order they are laid, left to right. A letter marks a piece that
+          Pieces in the order they lie, {rowRun}. A letter marks a piece that
           comes from a cut panel in the table above.
         </p>
         <table className="doc-sheet-table cut-table--rows">
           <thead>
-            <tr><th>Row</th><th>Pieces</th></tr>
+            <tr><th>{rowName}</th><th>Pieces</th></tr>
           </thead>
           <tbody>
             {rows.map(row => (
