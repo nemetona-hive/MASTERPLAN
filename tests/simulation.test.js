@@ -4,13 +4,15 @@ import { describe, expect, it } from "vitest";
 // loaded by index.html as its own <script>. tests/setup.js evaluates it and
 // publishes its top-level names, so they are read off globalThis here rather
 // than imported.
-const { symEdge, rowHeights, getSourceId, computeRows,
+const { symEdge, rowHeights, layStandardRows, buildStockPlan, getSourceId, computeRows,
         countSegs, computeS0, computeS1, computeS2, computeS3, computeS4 } = globalThis;
 
-/* The rows of one system, laid across a W × H surface: PP is the row pitch
-   (material width), PL the piece length along the row. */
+/* The rows of one system as laid across a W × H surface, before their pieces
+   are taken from stock: PP is the row pitch (material width), PL the piece
+   length along the row. Nothing, for sizes computeRows refuses. */
 const simulate = (W, H, PP, PL, offset, minJ, sys, startOff = 0, mirror = false) =>
-  computeRows({ W, H, PLa: PP, PPi: PL, minJ, startOff, direction: "H", patternStart: mirror ? "right" : "left" }, sys, offset).rows;
+  computeRows({ W, H, PLa: PP, PPi: PL, minJ, startOff, direction: "H" }, sys, offset).valid
+    ? layStandardRows(W, rowHeights(H, PP, 0), PL, offset, minJ, sys, 0, startOff, mirror) : [];
 const simulateS4 = (W, H, PP, PLong, gap = 0) =>
   computeS4({ W, H, PLa: PP, PPi: PLong, s4Long: PLong, minJ: 100, gap, direction: "H" }).rows;
 
@@ -359,7 +361,7 @@ describe("computeS3", () => {
     // coincidence.
     const s3 = computeS3(sheet);
     const s1 = computeS1(sheet);
-    expect(s3.stats.total).not.toBe(s1.stats.total);
+    expect(s3.rows.map(widthsOf)).not.toEqual(s1.rows.map(widthsOf));
   });
 
   it("carries the surface and simulation dimensions through to meta", () => {
@@ -499,6 +501,55 @@ describe("computeS3", () => {
     const remainder = result.summaryRows.find(r => r.label === SUMMARY_LABELS.s1s2s3.remainder);
     expect(placed.value).toBe(result.stats.full + result.stats.cut + remainder.value);
     expect(remainder.value).toBe(countSegs(result.rows, "offcut"));
+  });
+});
+
+describe("reusing leftovers in any row", () => {
+  /* As laid, a leftover only opens the next row. The pieces are then taken
+     from stock wherever that buys fewer panels, as long-short does. */
+  const job = { W: 2500, H: 5000, PPi: 2500, PLa: 1250, direction: "H", minJ: 100, offset: 0.5, startOff: 0 };
+  const boards = r => r.rows.map(row => row.segs.map(s => `${s.w}${s.sourceId || ""}`).join(" "));
+
+  it("takes both halves of a panel for one row", () => {
+    // Rows 2 and 3 are 1250 · 1250. Carried row to row that took 3 panels, 5
+    // in all, and threw half of one away.
+    const result = computeS2(job);
+    expect(boards(result)).toEqual(["2500", "1250A 1250A", "1250B 1250B", "2500"]);
+    expect(result.rows[1].segs.map(s => s.type)).toEqual(["cut", "offcut"]);
+    expect(result.stats).toMatchObject({ full: 2, cut: 2, stockPanels: 4 });
+  });
+
+  it("moves no piece, buys no more, and overfills no panel", () => {
+    for (const compute of [[1, computeS1], [2, computeS2], [3, computeS3]]) {
+      for (let i = 0; i < 300; i++) {
+        const sh = { ...job, W: 1000 + i * 23, H: 600 + i * 11, PPi: 700 + i * 7, PLa: 250, minJ: i, startOff: i % 3 ? 0 : i, gap: i % 4 };
+        const result = compute[1](sh);
+        const laid = layStandardRows(sh.W, rowHeights(sh.H, sh.PLa, sh.gap), sh.PPi, 0.5, sh.minJ, compute[0], sh.gap, sh.startOff, false);
+        expect(result.rows.map(widthsOf)).toEqual(laid.map(widthsOf));
+        expect(result.stats.stockPanels).toBeLessThanOrEqual(buildStockPlan(laid, sh.PPi).panelsToBuy);
+        for (const panel of result.stockPlan.panels) {
+          expect(panel.pieces.reduce((n, p) => n + p.width, 0)).toBeLessThanOrEqual(sh.PPi + 1e-6);
+        }
+      }
+    }
+  });
+
+  it("still throws away a leftover under the minimum usable length", () => {
+    // A 1500 leaves 1000 of its panel. Row 2's 750 could come from it, but
+    // not when nothing under 1100 is kept.
+    const sh = { ...job, W: 4000, H: 3750, offset: 0.3 };
+    const reused = computeS2(sh), kept = computeS2({ ...sh, minJ: 1100 });
+    const shared = r => r.stockPlan.panels.filter(p => p.pieces.length > 1);
+    expect(shared(reused).length).toBeGreaterThan(0);
+    for (const panel of shared(kept)) expect(panel.stock - Math.max(...panel.pieces.map(p => p.width))).toBeGreaterThanOrEqual(1100 - 1e-6);
+  });
+
+  it("uses what is left of the panel the start point was cut from", () => {
+    // A 2500 row of 2500 panels started on 500: the 2000 beside it is the rest
+    // of the same panel, not a new one.
+    const result = computeS1({ ...job, W: 2500, H: 1250, startOff: 500 });
+    expect(boards(result)).toEqual(["500A 2000A"]);
+    expect(result.stats.stockPanels).toBe(1);
   });
 });
 

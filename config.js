@@ -409,7 +409,7 @@ const SUMMARY_LABELS = {
   s1s2s3: {
     full: "Full panels",
     cut: "Cut panels",
-    remainder: "Remainder from prev",
+    remainder: "Reused offcuts",
     total: "Material pieces (full length)",
     placed: "Total panels placed"
   },

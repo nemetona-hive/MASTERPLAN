@@ -95,11 +95,29 @@ Pattern layouts have one shared **Gap** by default. Choosing **Separate** reveal
 horizontal and vertical values; hidden directional values do not affect the
 calculation. They are named by the surface, not by the run: horizontal is the
 space side by side in both directions, so between pieces in a row, and between
-columns when the layout is vertical (the user's choice, 2026-12-25). A joint consumes surface space between adjacent pieces, including
-between rows or columns, but is not a material piece.
+columns when the layout is vertical (the user's choice, 2026-12-25). A joint
+consumes surface space between adjacent pieces, including between rows or
+columns, but is not a material piece.
 Straight, Shifted and Stepped retain the source ID of an offcut carried into the
 next row when joints are present, so both the preview and the cut list keep that
 chain.
+
+### Reusing leftovers
+
+Straight, Shifted and Stepped are *laid* with each leftover opening the next
+row; that decides where the joints fall. Which panel each piece is *cut from*
+is settled afterwards, in `allocateRowStock`: where reusing leftovers in any
+row buys fewer panels, it does (the user's choice, 2026-12-25). Before that
+only Long/Short did, so "Best" compared two counting rules, and Shifted and
+Stepped ordered about 5 to 6% more panels than their pieces need. No piece
+moves. A piece's type follows its panel: the first one lettered is `cut`, any
+other is `offcut` ("Reused offcuts" in the summary), so full + cut pieces are the
+panels bought. On a tie the laid order stays, so most Straight jobs keep each
+offcut in the next row.
+
+Two pieces from one panel may both be row ends. Boards with a factory-shaped
+edge on one end only (click flooring) cannot always be cut that way; the count
+assumes plain edges, as Long/Short's always has.
 
 ### Minimum usable length
 
@@ -118,8 +136,8 @@ without joints. Both live in `layStandardRow` in `simulation.js`.
   row with nothing that can give, and a minimum longer than a panel are laid
   as they come; the rule never makes a piece shorter, and never leaves a hole.
 - **A leftover shorter than it is waste.** A cut panel's leftover at least
-  that long opens the next row; a shorter one is thrown away and the next row
-  starts on fresh stock.
+  that long opens the next row, or gives a piece to another; a shorter one is
+  thrown away.
 
 Before 2026-12-06 a row-end piece under the minimum was drawn as an uncovered
 `gap` that made the layout **Invalid** ("Uncovered gaps — increase min

@@ -247,21 +247,51 @@ function buildStockPlan(rows, stockLength) {
   return { whole, panels: cuts, panelsToBuy: whole + cuts.length };
 }
 
-// First-fit decreasing: reuse remaining stock for short pieces as well as
-// long ones. This is a feasible cutting plan, not a claim of global optimality.
-// A piece keeps its type: a long piece is "full" even when it comes out of
-// longer stock (the user's call, 2026-11-10). Its sourceId is what puts it in
-// a cut panel, so a whole stock panel is still a full piece WITHOUT one.
-function allocateS4Stock(rows, stockLength) {
-  const pending = rows.flatMap(row => row.segs).filter(seg => seg.type !== "joint" && seg.w < stockLength - 1e-7)
+/* First-fit decreasing: every piece that is not a whole panel goes into the
+   first cut panel with room for it, longest first. A feasible cutting plan,
+   not a claim of global optimality. A panel with less than `minLeftover` left
+   is finished: that remainder is waste. */
+function packPieces(rows, stockLength, minLeftover = 0) {
+  const pieces = rows.flatMap(row => row.segs).filter(seg => seg.type !== "joint" && !(seg.type === "full" && seg.w >= stockLength - 1e-7))
     .sort((a, b) => b.w - a.w);
   const bins = [];
-  for (const seg of pending) {
-    let bin = bins.find(candidate => candidate.remaining + 1e-7 >= seg.w);
-    if (!bin) { bin = { id: `S${bins.length + 1}`, remaining: stockLength }; bins.push(bin); }
-    seg.sourceId = bin.id;
-    bin.remaining -= seg.w;
+  for (const seg of pieces) {
+    let bin = bins.find(b => b.left + 1e-7 >= Math.max(seg.w, minLeftover));
+    if (!bin) bins.push(bin = { left: stockLength, segs: [] });
+    bin.segs.push(seg);
+    bin.left -= seg.w;
   }
+  return bins;
+}
+
+/* Long-short. A piece keeps its type: a long piece is "full" even when it
+   comes out of longer stock (the user's call, 2026-11-10). Its sourceId is
+   what puts it in a cut panel, so a whole stock panel is still a full piece
+   WITHOUT one. */
+function allocateS4Stock(rows, stockLength) {
+  packPieces(rows, stockLength).forEach((bin, i) => bin.segs.forEach(seg => { seg.sourceId = `S${i + 1}`; }));
+  return buildStockPlan(rows, stockLength);
+}
+
+/* Straight, shifted and stepped. As laid, a leftover only opens the next row.
+   Where reusing leftovers in any row buys fewer panels, the pieces are taken
+   from stock that way instead (the user's call, 2026-12-25), so "Best"
+   compares the four systems by one rule. The pieces themselves do not move:
+   only which panel each is cut from, lettered in laying order, and so which is
+   the first cut of a panel ("cut") and which comes from its leftover
+   ("offcut"). On a tie the laid order stays. */
+function allocateRowStock(rows, stockLength, minJ) {
+  const laid = buildStockPlan(rows, stockLength);
+  const bins = packPieces(rows, stockLength, minJ);
+  if (laid.whole + bins.length >= laid.panelsToBuy) return laid;
+  const binOf = new Map(bins.flatMap(bin => bin.segs.map(seg => [seg, bin])));
+  let lettered = 0;
+  rows.forEach(row => row.segs.forEach(seg => {
+    const bin = binOf.get(seg);
+    if (!bin) return;
+    seg.type = bin.id ? "offcut" : "cut";
+    seg.sourceId = bin.id ??= getSourceId(lettered++);
+  }));
   return buildStockPlan(rows, stockLength);
 }
 
@@ -448,7 +478,7 @@ function computeRows(sh, sys, offset = 0) {
   const rows = longShort
     ? layLongShortRows(simW, rowDefs, s4Long, along, mirror)
     : layStandardRows(simW, rowDefs, PPi, offset, minJ, sys, along, startOff, mirror);
-  const stockPlan = longShort ? allocateS4Stock(rows, PPi) : buildStockPlan(rows, PPi);
+  const stockPlan = longShort ? allocateS4Stock(rows, PPi) : allocateRowStock(rows, PPi, minJ);
   const ripped = findRippedRows(rows, PLa);
   const [full, cut, offcut] = ["full", "cut", "offcut"].map(type => countSegs(rows, type));
   const hasJoints = horizontal > 0 || vertical > 0;

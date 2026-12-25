@@ -184,9 +184,11 @@ same thing would be a cost with no reader.
 ## Calculation boundaries
 
 `simulation.js` supplies a `stockPlan` along with layout geometry. Screen order
-counts and `buildCutList` consume that same allocation. S4 packs cut pieces in
-descending size into the first stock panel that fits; it is a bounded heuristic,
-not a promise of globally optimal cutting. Each simulation is limited to 5,000
+counts and `buildCutList` consume that same allocation. `packPieces` puts cut pieces, in
+descending size, into the first stock panel that fits; it is a bounded heuristic,
+not a promise of globally optimal cutting. S4 always takes it. S1–S3 take it
+only where it buys fewer panels than carrying each leftover into the next row,
+which is how they are laid ([layout](layout.md#reusing-leftovers)). Each simulation is limited to 5,000
 estimated segments and 2,000 per axis before allocating geometry.
 
 `utils/measurements.cjs` is the small shared browser/server decimal parser:

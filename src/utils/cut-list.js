@@ -31,13 +31,12 @@
  *   Which pieces go in which row, in order?      -> `rows`
  *   Where does each cut piece come from?         -> `panels`
  *
- * The second is the one worth printing. The simulation runs the remainder of a
- * cut panel into the START of the next row — the `cut` segment and the
- * following row's leading `offcut` share a `sourceId` — so one stock panel
- * yields two placed pieces in two different rows. A list that only said "row 3
- * needs a 340" would have you cut a fresh panel for it and throw away the 910
- * you were already holding. `panels` says: this panel, cut once, both halves
- * used, here and here.
+ * The second is the one worth printing. The simulation reuses what is left of
+ * a cut panel, at the START of the next row or in any row that saves a panel —
+ * the pieces share a `sourceId` — so one stock panel yields two or more placed
+ * pieces, often in different rows. A list that only said "row 3 needs a 340"
+ * would have you cut a fresh panel for it and throw away the 910 you were
+ * already holding. `panels` says: this panel, cut into these, here and here.
  *
  * ── Which dimension is which ──────────────────────────────────────────────
  *

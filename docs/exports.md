@@ -48,10 +48,10 @@ two lines that agree today and disagree after the next change, and what you get
 is a printout and a spreadsheet of one job with different totals. Everything
 numeric in the model is a **number**; the sheet formats on the way to the page.
 
-What the sheet is for is the `panels` table, not the row list. The simulation runs
-the remainder of a cut panel into the *start of the next row* — the `cut`
-segment and the following row's leading `offcut` share a `sourceId` — so one
-stock panel yields two placed pieces in two rows. A list that only said "row 3
+What the sheet is for is the `panels` table, not the row list. The simulation reuses
+what is left of a cut panel, at the start of the next row or in any row that
+saves a panel. The pieces share a `sourceId`, so one stock panel yields two or
+more placed pieces, often in different rows. A list that only said "row 3
 needs a 340" would have you cut a fresh panel and bin the 910 already in your
 hand.
 
