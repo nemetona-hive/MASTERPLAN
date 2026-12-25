@@ -127,15 +127,15 @@ var PAGES = [{
   title: "Axial Alignment",
   icon: "columns-2"
 }, {
-  id: "concrete",
-  label: "Concrete",
-  title: "Concrete",
-  icon: "layer-group"
-}, {
   id: "gypsum",
   label: "Gypsum",
   title: "Gypsum",
   icon: "gypsum"
+}, {
+  id: "concrete",
+  label: "Concrete",
+  title: "Concrete",
+  icon: "layer-group"
 }, {
   id: "pipe-wrap",
   label: "Pipe Wrap",

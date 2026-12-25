@@ -25,7 +25,7 @@ under the `/MASTERPLAN/` base path on Pages.
 On a phone a Home card is one line, the icon beside the title, so all of them
 fit without scrolling (the user's choice, 2026-12-25).
 
-Current pages: `home`, `pattern-layout`, `symmetric-layout`, `concrete`, `gypsum`,
+Current pages: `home`, `pattern-layout`, `symmetric-layout`, `gypsum`, `concrete`,
 `golden-ratio`, `pipe-wrap`, `guider`, `timesheet`.
 
 Sidebar interaction (Nav.jsx): Ctrl/Cmd+B toggles collapse globally (App.jsx);
