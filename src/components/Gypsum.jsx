@@ -2,6 +2,7 @@ import { SessionDraftContext, useSessionState } from "../utils/session-state.js"
 import { React } from "../react-globals.js";
 import { ControlPanel, Icon, NumInput, Row, SegGroup, Stack, useTimedState } from "../shared.jsx";
 import { LIBRARIES, ManagePresetsButton, PresetField, PresetManager, libraryFields, presetHeader, usePresetLibrary } from "./GypsumPresets.jsx";
+import { presetApplied } from "./PresetLibrary.jsx";
 import { LayoutVisualization } from "../Visualization.jsx";
 import { GypsumProjectSheet, GypsumTakeOffSheet, boardLabel } from "./GypsumTakeOffSheet.jsx";
 import { GypsumRoom3D } from "./GypsumRoom3D.jsx";
@@ -75,7 +76,7 @@ function legacyRoom(drafts) {
   return room;
 }
 const validRooms = list => Array.isArray(list) && list.length > 0 && list.every(r => r && r.job);
-const presetName = (presets, idx) => (idx !== null && idx !== undefined ? presets[idx]?.name || "" : "");
+const presetName = ({ lib, presets }, r) => (presetApplied(lib, presets, r[lib.activeKey], r.job) ? presets[r[lib.activeKey]].name : "");
 
 // ── Pieces of the page ────────────────────────────────────────────────────────
 
@@ -464,7 +465,7 @@ export function SheetGypsum({ projectName = "" }) {
   const merge = values => setJob(current => ({ ...current, ...values }));
   const appliedIn = lib => {
     const [active, setActive] = roomState(lib.activeKey);
-    return { onApply: merge, active: active ?? null, setActive };
+    return { onApply: merge, active: active ?? null, setActive, values: job };
   };
   const board = usePresetLibrary(LIBRARIES.board, appliedIn(LIBRARIES.board));
   const filler = usePresetLibrary(LIBRARIES.filler, appliedIn(LIBRARIES.filler));
@@ -535,9 +536,9 @@ export function SheetGypsum({ projectName = "" }) {
     const takeOff = buildGypsumTakeOff({
       ...r.job, waste, mode: r.mode, ceiling: r.ceiling, orientation: r.orientation, layers: r.layers, fixing: r.fixing, fullBoards: r.fullBoards, rowStart: r.rowStart, fullStart: !r.trimFirst, excluded: r.excluded, offcutsPerSurface: r.offcutsPerSurface,
       excludedWalls: r.excludedWalls,
-      product: presetName(board.presets, r.activePreset),
-      fillerProduct: presetName(filler.presets, r.activeFiller),
-      adhesiveProduct: presetName(adhesive.presets, r.activeAdhesive)
+      product: presetName(board, r),
+      fillerProduct: presetName(filler, r),
+      adhesiveProduct: presetName(adhesive, r)
     });
     cache.current.set(r, { lists, takeOff });
     return takeOff;

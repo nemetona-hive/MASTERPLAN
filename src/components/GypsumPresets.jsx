@@ -21,7 +21,7 @@ export const LIBRARIES = {
     draftKey: "Gypsum.jsx:presets",
     idBase: "gyp-board-preset",
     activeKey: "activePreset",   // the room field holding which preset is applied
-    defaults: () => (typeof DEFAULT_GYPSUM_PRESETS !== "undefined" ? DEFAULT_GYPSUM_PRESETS : null),
+    defaults: () => DEFAULT_GYPSUM_PRESETS,
     columns: [
       ["sheetW", "Width mm", "Sheet width"],
       ["sheetL", "Length mm", "Sheet length"],
@@ -43,7 +43,7 @@ export const LIBRARIES = {
     draftKey: "Gypsum.jsx:fillerPresets",
     idBase: "gyp-filler-preset",
     activeKey: "activeFiller",   // the room field holding which preset is applied
-    defaults: () => (typeof DEFAULT_GYPSUM_FILLER_PRESETS !== "undefined" ? DEFAULT_GYPSUM_FILLER_PRESETS : null),
+    defaults: () => DEFAULT_GYPSUM_FILLER_PRESETS,
     /* Per metre of joint where the maker says so (Uniflott), per m² per 1 mm
        where it gives a skim rate instead (Fill & Finish, Super Finish); one
        of the two is enough, and the per-metre rate is worked out from the
@@ -75,7 +75,7 @@ export const LIBRARIES = {
     draftKey: "Gypsum.jsx:adhesivePresets",
     idBase: "gyp-adhesive-preset",
     activeKey: "activeAdhesive",   // the room field holding which preset is applied
-    defaults: () => (typeof DEFAULT_GYPSUM_ADHESIVE_PRESETS !== "undefined" ? DEFAULT_GYPSUM_ADHESIVE_PRESETS : null),
+    defaults: () => DEFAULT_GYPSUM_ADHESIVE_PRESETS,
     columns: [
       ["adhesiveRate", "kg/m²", "Adhesive per m²"],
       ["adhesiveBagKg", "Bag kg", "Adhesive bag weight"]

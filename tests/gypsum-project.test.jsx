@@ -340,4 +340,22 @@ describe("the gypsum page's rooms", () => {
     fireEvent.blur(document.getElementById("input-gyp-lenMm"));
     expect(drafts.get("Gypsum.jsx:rooms")).toBe(before);
   });
+
+  const pickBoard = name => { fireEvent.click(screen.getAllByTitle("Presets")[0]); fireEvent.pointerDown(screen.getByText(name)); };
+  const boardNamed = () => document.querySelector("#control-gyp-board .panel-preset-meta")?.textContent || "";
+
+  it("stops naming a product in every room once its row no longer holds their values", () => {
+    render(<SheetGypsum />);
+    fillRoom();
+    pickBoard("Gyproc GN 13");
+    fireEvent.click(screen.getByText("Duplicate"));
+    fireEvent.click(screen.getByLabelText("Manage board presets"));
+    fireEvent.change(document.getElementById("gyp-board-preset-sheetL-1"), { target: { value: "3000" } });
+    fireEvent.click(screen.getByLabelText("Close"));
+    expect(boardNamed()).toBe("");
+    expect(document.getElementById("input-gyp-sheetL").value).toBe("2600");
+    expect(screen.getByText("Board — 1200 × 2600 mm")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: /^Room 1/ }));
+    expect(boardNamed()).toBe("");
+  });
 });

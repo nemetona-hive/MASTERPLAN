@@ -490,6 +490,10 @@ a second layer. All figures, and the diagrams, come from
   `detail` string for the same reason. The server keeps each library to its
   own fields (`gypsumLibraryValidator`), so a board preset saved before the
   split drops the filler and adhesive figures it used to carry.
+  A preset is applied only while the fields hold its values
+  (`presetApplied`, from the `values` a page passes): editing its row stops
+  naming it in every room that used it, on screen and on the order, and
+  putting the row back names it again.
 
 ## Concrete tool
 

@@ -34,6 +34,10 @@ export const libraryFields = lib => lib.columns.map(([field]) => field);
 const blank = lib => ({ name: "", ...Object.fromEntries(libraryFields(lib).map(field => [field, ""])) });
 const canManage = () => typeof canSaveStaticDefaults !== "undefined" && canSaveStaticDefaults();
 
+/** Whether `values` (a job's fields) are still those of the preset at `idx`. */
+export const presetApplied = (lib, presets, idx, values) => Boolean(presets[idx]) && (!values ||
+  libraryFields(lib).every(field => parseMeasurement(presets[idx][field]) === parseMeasurement(values[field])));
+
 /**
  * One library's presets and which is applied. `onApply(values)` receives the
  * library's fields, parsed, for the page to merge into its own state.
@@ -42,9 +46,11 @@ const canManage = () => typeof canSaveStaticDefaults !== "undefined" && canSaveS
  * Which preset is applied is the page's to keep, because where it lives
  * differs: Concrete has one, Gypsum one per room (a bathroom on moisture board
  * and a bedroom on standard board share the list and differ in the choice).
- * So the page passes `active` and `setActive`.
+ * So the page passes `active` and `setActive`, and `values`, the fields it
+ * holds: a preset is applied only while they are its own (`presetApplied`),
+ * so editing its row stops naming it, in every room that used it.
  */
-export function usePresetLibrary(lib, { onApply, active, setActive }) {
+export function usePresetLibrary(lib, { onApply, active: chosen, setActive, values }) {
   const presetsKey = lib.draftKey ?? null;
   const [presets, setPresets] = useSessionState(presetsKey, () =>
     (lib.defaults() || [blank(lib)]).map(p => ({ ...blank(lib), ...p })));
@@ -55,6 +61,7 @@ export function usePresetLibrary(lib, { onApply, active, setActive }) {
   const [saveError, setSaveError] = React.useState("");
   const [managing, setManaging] = React.useState(false);
   const fields = libraryFields(lib);
+  const active = presetApplied(lib, presets, chosen, values) ? chosen : null;
 
   const apply = (preset, idx) => {
     const values = Object.fromEntries(fields.map(field => [field, parseMeasurement(preset[field])]));
