@@ -93,8 +93,8 @@ by the document on screen. A page registers through `useDocHistory`
 structural handler — before the `setState`, because the snapshot is read
 synchronously off the current render's closure.
 
-Four documents are wired: `timesheet`, `golden-ratio`, `surface-layout` and
-`symmetric-layout`. What earns a step is **what a button did**, not what kind of
+Five documents are wired: `timesheet`, `golden-ratio`, `surface-layout`,
+`symmetric-layout` and `gypsum`. What earns a step is **what a button did**, not what kind of
 state changed — the timesheet's lunch presets write a text field and still take
 one, because nobody typed them and field-undo never saw them. Typing never takes
 one; that would be two systems answering for the same edit.

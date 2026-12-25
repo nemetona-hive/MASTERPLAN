@@ -162,6 +162,11 @@ a second layer. All figures, and the diagrams, come from
     them. Each
     field reads the new room's value, and field undo cannot carry one room's
     typing into another.
+  - **Undo takes back what a button did** (`useDocHistory`, key `gypsum`): a
+    room added, copied, moved or deleted, an opening added or removed, a
+    preset applied, a switch, a wall or row left out, a reset. A step is the
+    whole list, the room on screen and the waste, so a deleted room comes back
+    as it was. Folding, 2D/3D and the preset lists are not steps.
   - Reset clears the room on screen only, and says so ("Reset Room") once
     there is a list. Wiping every room behind one button would be the one
     irreversible action on the page. It keeps the kind: a reset wall is an

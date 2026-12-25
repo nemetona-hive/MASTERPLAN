@@ -1,6 +1,6 @@
 import { SessionDraftContext, useSessionState } from "../utils/session-state.js";
 import { React } from "../react-globals.js";
-import { ControlPanel, Icon, NumInput, Row, SegGroup, Stack, useTimedState } from "../shared.jsx";
+import { ControlPanel, Icon, NumInput, Row, SegGroup, Stack, useDocHistory, useTimedState } from "../shared.jsx";
 import { LIBRARIES, ManagePresetsButton, PresetField, PresetManager, libraryFields, presetHeader, usePresetLibrary } from "./GypsumPresets.jsx";
 import { presetApplied } from "./PresetLibrary.jsx";
 import { LayoutVisualization } from "../Visualization.jsx";
@@ -415,6 +415,14 @@ export function SheetGypsum({ projectName = "" }) {
     });
     return next.every((r, i) => r === list[i]) ? list : next;
   });
+  /* What a button did is one undo step: the whole list, so a deleted room or
+     opening comes back, on the room it happened in. */
+  const markStep = useDocHistory({
+    key: "gypsum",
+    snapshot: () => ({ rooms, id: room.id, waste }),
+    apply: s => { setRooms(s.rooms); setCurrentId(s.id); setWaste(s.waste); }
+  });
+  const stepped = (label, set) => value => { markStep(label); set(value); };
   /* One room field as a [value, setter] pair, so the controls below read as
      they did when each was its own piece of state. */
   const roomState = name => [room[name], value =>
@@ -430,14 +438,14 @@ export function SheetGypsum({ projectName = "" }) {
   const [trimFirst, setTrimFirst] = roomState("trimFirst");
   const [offcutsPerSurface, setOffcutsPerSurface] = roomState("offcutsPerSurface");
   const [excludedWalls, setExcludedWalls] = roomState("excludedWalls");
-  const toggleWall = letter => setExcludedWalls(current => {
+  const toggleWall = letter => stepped("Wall on or off", setExcludedWalls)(current => {
     const list = Array.isArray(current) ? current : [];
     return list.includes(letter) ? list.filter(w => w !== letter) : [...list, letter].sort();
   });
   const [, setExcluded] = roomState("excluded");
   /* A choice made on another layout of this surface no longer names the
      same rows, so it is dropped rather than carried over. */
-  const toggleRow = (surfaceId, key, lane) => setExcluded(current => {
+  const toggleRow = (surfaceId, key, lane) => stepped("Row on or off", setExcluded)(current => {
     const held = current && current[surfaceId];
     const lanes = held && held.key === key && Array.isArray(held.lanes) ? held.lanes : [];
     const next = lanes.includes(lane) ? lanes.filter(l => l !== lane) : [...lanes, lane].sort((a, b) => a - b);
@@ -467,7 +475,7 @@ export function SheetGypsum({ projectName = "" }) {
   const merge = values => setJob(current => ({ ...current, ...values }));
   const appliedIn = lib => {
     const [active, setActive] = roomState(lib.activeKey);
-    return { onApply: merge, active: active ?? null, setActive, values: job };
+    return { onApply: values => { markStep("Apply preset"); merge(values); }, active: active ?? null, setActive, values: job };
   };
   const board = usePresetLibrary(LIBRARIES.board, appliedIn(LIBRARIES.board));
   const filler = usePresetLibrary(LIBRARIES.filler, appliedIn(LIBRARIES.filler));
@@ -481,6 +489,7 @@ export function SheetGypsum({ projectName = "" }) {
   const handleReset = () => {
     if (!resetArmed) { armReset(true); return; }
     disarmReset();
+    markStep("Reset");
     updateRoom(room.id, r => ({ ...newRoom(r.id, r.mode), name: r.name }));
     libraries.forEach(lib => lib.dismiss());
     /* Waste is the job's: only the reset of a job of one room is global. */
@@ -493,6 +502,7 @@ export function SheetGypsum({ projectName = "" }) {
   const showRoom = id => { libraries.forEach(lib => lib.dismiss()); setCurrentId(id); };
   const nextId = () => rooms.reduce((m, r) => Math.max(m, r.id), 0) + 1;
   const insertRoom = (made, at = rooms.length) => {
+    markStep("Add room");
     setRooms([...rooms.slice(0, at), made, ...rooms.slice(at)]);
     showRoom(made.id);
   };
@@ -503,6 +513,7 @@ export function SheetGypsum({ projectName = "" }) {
     if (rooms.length < 2) return;
     if (!deleteArmed) { armDelete(true); return; }
     disarmDelete();
+    markStep("Delete room");
     const rest = rooms.filter(r => r.id !== room.id);
     setRooms(rest);
     showRoom(rest[Math.min(roomIndex, rest.length - 1)].id);
@@ -514,6 +525,7 @@ export function SheetGypsum({ projectName = "" }) {
     const to = roomIndex + delta;
     if (to < 0 || to >= rooms.length) return;
     disarmDelete();
+    markStep("Move room");
     const next = [...rooms];
     next[roomIndex] = rooms[to];
     next[to] = room;
@@ -598,7 +610,7 @@ export function SheetGypsum({ projectName = "" }) {
         <React.Fragment key={room.id}>
         <ControlPanel id="control-gyp-surface" title="Surface" className="form-section-card" {...fold("control-gyp-surface")}>
           <Stack gap={3} className="ctrl-list">
-            <SegGroup label="What to board" value={mode} onChange={setMode}
+            <SegGroup label="What to board" value={mode} onChange={stepped("Room or wall", setMode)}
               options={[["room", "Room"], ["wall", "Single wall"]]} />
             <div className="pw-grid-2col">
               {mode === "room" ? <>
@@ -610,7 +622,7 @@ export function SheetGypsum({ projectName = "" }) {
               </>}
             </div>
             {mode === "room" && <>
-              <SegGroup label="Ceiling" value={ceiling ? "on" : "off"} onChange={v => setCeiling(v === "on")}
+              <SegGroup label="Ceiling" value={ceiling ? "on" : "off"} onChange={v => stepped("Ceiling", setCeiling)(v === "on")}
                 options={[["off", "Walls only"], ["on", "Walls + ceiling"]]} />
               {num("heightMm", "Wall height (mm)", { min: 1, req: req("heightMm") })}
               {/* Each wall on or off, independently: a lit wall is boarded. */}
@@ -628,9 +640,9 @@ export function SheetGypsum({ projectName = "" }) {
         </ControlPanel>
 
         <OpeningsPanel openings={job.openings || []} read={takeOff.openings.list} onWall={mode === "room"}
-          onAdd={kind => setOpenings(list => [...list, { ...NEW_OPENING[kind], id: list.reduce((m, o) => Math.max(m, o.id), 0) + 1 }])}
-          onUpdate={(id, key, value) => setOpenings(list => list.map(o => (o.id === id ? { ...o, [key]: value } : o)))}
-          onRemove={id => setOpenings(list => list.filter(o => o.id !== id))} fold={fold} />
+          onAdd={kind => stepped("Add opening", setOpenings)(list => [...list, { ...NEW_OPENING[kind], id: list.reduce((m, o) => Math.max(m, o.id), 0) + 1 }])}
+          onUpdate={(id, key, value) => (key === "wall" ? stepped("Opening's wall", setOpenings) : setOpenings)(list => list.map(o => (o.id === id ? { ...o, [key]: value } : o)))}
+          onRemove={id => stepped("Remove opening", setOpenings)(list => list.filter(o => o.id !== id))} fold={fold} />
 
         <ControlPanel id="control-gyp-board" title="Board" className="form-section-card" {...fold("control-gyp-board")}
           headerDetail={presetHeader(board)}>
@@ -639,11 +651,11 @@ export function SheetGypsum({ projectName = "" }) {
               value={val("sheetW")} min={100} onChange={productChange(board, "sheetW")} req={req("sheetW")} />
             <PresetField library={board} field="sheetL" id="input-gyp-sheetL" label="Sheet length (mm)" labelIcon="arrow-v"
               value={val("sheetL")} min={100} onChange={productChange(board, "sheetL")} req={req("sheetL")} />
-            <SegGroup label="Fixing direction" value={orientation} onChange={setOrientation}
+            <SegGroup label="Fixing direction" value={orientation} onChange={stepped("Fixing direction", setOrientation)}
               options={[["V", "Vertical"], ["H", "Horizontal"]]} />
             {/* Which side lane 1 starts from, as on Pattern Layouts. */}
             <SegGroup label={orientation === "V" ? "Column order" : "Row order"} value={rowStart === "bottom" ? "bottom" : "top"}
-              onChange={setRowStart}
+              onChange={stepped("Row order", setRowStart)}
               options={orientation === "V"
                 ? [["top", "R1 left"], ["bottom", "R1 right"]]
                 : [["top", "R1 top"], ["bottom", "R1 bottom"]]} />
@@ -657,7 +669,7 @@ export function SheetGypsum({ projectName = "" }) {
                  only then is Trim first offered. A room that chose it keeps
                  the choice for when it applies again. */
               <SegGroup label="Wall start" value={trimFirst && takeOff.trimApplies ? "trim" : "full"}
-                onChange={v => setTrimFirst(v === "trim")}
+                onChange={v => stepped("Wall start", setTrimFirst)(v === "trim")}
                 disabled={takeOff.trimApplies ? {} : { trim: "No wall ends in a piece under 300 mm for the first board to make up" }}
                 options={[["trim", "Trim first"], ["full", "Full panel"]]} />
             )}
@@ -666,21 +678,21 @@ export function SheetGypsum({ projectName = "" }) {
             {/* R1's height, fixed horizontally (vertically the offset is it). */}
             {orientation === "H" && num("firstRow", "First row height (mm)", { max: 10000 })}
             {/* Full boards: every piece, cut or not, is a board bought. */}
-            <SegGroup label="Cut pieces" value={fullBoards ? "full" : "reuse"} onChange={v => setFullBoards(v === "full")}
+            <SegGroup label="Cut pieces" value={fullBoards ? "full" : "reuse"} onChange={v => stepped("Cut pieces", setFullBoards)(v === "full")}
               options={[["reuse", "Reuse offcuts"], ["full", "Full board each"]]} />
             {/* Where offcuts may go: anywhere in the room, or only their own
                 wall. Nothing to share with a full board each. */}
             {!fullBoards && mode === "room" && (
               <SegGroup label="Offcuts" value={offcutsPerSurface ? "surface" : "shared"}
-                onChange={v => setOffcutsPerSurface(v === "surface")}
+                onChange={v => stepped("Offcuts", setOffcutsPerSurface)(v === "surface")}
                 options={[["shared", "Shared"], ["surface", ceiling ? "Per surface" : "Per wall"]]} />
             )}
             {/* Glued is one layer on walls; the model enforces it, so the choice
                 is not offered rather than offered and ignored. */}
-            <SegGroup label="Fixing method" value={fixing} onChange={setFixing}
+            <SegGroup label="Fixing method" value={fixing} onChange={stepped("Fixing method", setFixing)}
               options={[["screw", "Screwed"], ["glue", "Glued"]]} />
             {!glued && (
-              <SegGroup label="Layers" value={layers} onChange={setLayers}
+              <SegGroup label="Layers" value={layers} onChange={stepped("Layers", setLayers)}
                 options={[["1", "1 layer"], ["2", "2 layers"]]} />
             )}
             {/* Glued walls take no screws; a boarded ceiling still does. */}
