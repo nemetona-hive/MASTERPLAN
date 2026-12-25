@@ -139,7 +139,7 @@ var PAGES = [{
 }, {
   id: "pipe-wrap",
   label: "Pipe Wrap",
-  title: "Pipe Wrap Calculator",
+  title: "Pipe Wrap",
   icon: "ring"
 }, {
   id: "golden-ratio",

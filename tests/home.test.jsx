@@ -17,6 +17,10 @@ describe("SheetHome", () => {
     expect(container.textContent).not.toMatch(/^Home$/m);
   });
 
+  it("calls every page what the menu calls it", () => {
+    for (const { label, title } of PAGES.filter(pg => !pg.noNav)) expect(title).toBe(label);
+  });
+
   it("says that entries do not survive a reload", () => {
     const { container } = render(<SheetHome setPage={vi.fn()} />);
     expect(container.querySelector(".home-note").textContent).toMatch(/reloading/i);
