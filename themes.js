@@ -115,6 +115,19 @@ const getNextTheme = (currentTheme) => {
 };
 
 /**
+ * The theme saved in this browser, or graphite. A name no longer in THEMES
+ * falls back rather than being applied.
+ */
+const savedTheme = () => {
+  try {
+    const saved = localStorage.getItem('theme');
+    return saved && Object.hasOwn(THEMES, saved) ? saved : 'graphite';
+  } catch {
+    return 'graphite';
+  }
+};
+
+/**
  * Apply theme by name
  */
 const applyTheme = (themeName) => {
@@ -132,3 +145,7 @@ const applyTheme = (themeName) => {
   // Store current theme for reference
   document.documentElement.setAttribute('data-theme', themeName);
 };
+
+/* index.html runs this file in <head>, before anything is drawn. Waiting for
+   React to apply the theme showed Verdant users a dark page first. */
+if (typeof document !== 'undefined') applyTheme(savedTheme());

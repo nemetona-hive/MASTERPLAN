@@ -62,7 +62,7 @@ const APP_GLOBALS = {
   emptyLayoutResult: "readonly",
   cappedLayoutResult: "readonly", 
   // themes.js
-  THEMES: "readonly", applyTheme: "readonly",
+  THEMES: "readonly", applyTheme: "readonly", savedTheme: "readonly",
   getNextTheme: "readonly", getThemeOrder: "readonly"
 };
 

@@ -27,6 +27,9 @@
   <!-- Matches the manifest's theme_color and graphite's --bg; a test keeps the
        three in step. -->
   <meta name="theme-color" content="#161718">
+  <!-- Not deferred, and ahead of the stylesheets: it applies the saved theme
+       before the first paint. -->
+  <script src="themes.js"></script>
   <link href="vendor/fonts/fonts.css" rel="stylesheet">
   <link rel="stylesheet" href="app.css">
 
@@ -44,7 +47,6 @@
   <script src="version.js" defer></script>
   <script src="config.js" defer></script>
   <script src="simulation.js" defer></script>
-  <script src="themes.js" defer></script>
   <script src="components.js" defer></script>
 </body>
 

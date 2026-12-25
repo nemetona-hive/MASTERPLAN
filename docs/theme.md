@@ -166,8 +166,10 @@ Defined in `themes.js` (loaded as global, not inside `src/`).
 - `THEMES` object maps theme keys to `{ name, label, icon, colors }` where `colors` is CSS var → value
 - `applyTheme(name)` sets CSS custom properties on `:root` and a `data-theme` attribute
 - App.jsx holds `theme` state (default: `"graphite"`, persisted to `localStorage`), applies via `useEffect`
-- `:root` in `00-base.css` restates the default theme as the pre-JS fallback —
-  whatever it says is what the first paint uses, before `applyTheme` runs. A
+- `themes.js` applies the saved theme itself as it loads, from `<head>` and not
+  deferred, so the first paint is already in it. When React applied it, Verdant
+  opened on a dark page for as long as the scripts took
+- `:root` in `00-base.css` restates the default theme as the pre-JS fallback. A
   test keeps the two in step; they had already drifted once
 - **To add a theme:** add an entry to `THEMES`, then run `npm run theme:check`.
   It reads `themes.js` directly — there is no second copy of the palette, and

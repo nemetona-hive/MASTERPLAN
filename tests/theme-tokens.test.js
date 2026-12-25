@@ -11,6 +11,28 @@ const THEMES = new Function(`${themesSource}\n;return THEMES;`)();
 // carried a whole stale copy and passed every run against colours no visitor
 // ever saw, and :root in 00-base.css — the fallback the page renders with
 // before applyTheme runs — disagreed with the default theme on --text-subtle.
+describe("the saved theme", () => {
+  const run = saved => {
+    const set = {};
+    const document = { documentElement: { style: { setProperty: (k, v) => { set[k] = v; } }, setAttribute: (k, v) => { set[k] = v; } }, querySelector: () => null };
+    const localStorage = { getItem: () => saved };
+    new Function("document", "localStorage", fs.readFileSync(path.join(ROOT, "themes.js"), "utf8"))(document, localStorage);
+    return set["data-theme"];
+  };
+
+  it("is on the page as soon as themes.js has run", () => {
+    expect(run("verdant")).toBe("verdant");
+    expect(run(null)).toBe("graphite");
+    expect(run("a theme since removed")).toBe("graphite");
+  });
+
+  it("is applied before anything is drawn: themes.js is in the head, not deferred", () => {
+    const head = fs.readFileSync(path.join(ROOT, "index.html"), "utf8").split("</head>")[0];
+    expect(head).toContain('<script src="themes.js"></script>');
+    expect(head.indexOf("themes.js")).toBeLessThan(head.indexOf('rel="stylesheet"'));
+  });
+});
+
 describe("theme palette", () => {
   const themeNames = Object.keys(THEMES);
 

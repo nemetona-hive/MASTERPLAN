@@ -161,7 +161,8 @@ same thing would be a cost with no reader.
 | `saveStaticDefaults(key, value)` | API call to persist config changes to disk during development |
 | `getThemeOrder()` | Ordered list of theme keys |
 | `getNextTheme(current)` | Next theme name in rotation |
-| `applyTheme(name)` | Applies a theme's CSS custom properties to `documentElement` |
+| `savedTheme()` | The theme saved in this browser, or `graphite` |
+| `applyTheme(name)` | Applies a theme's CSS custom properties to `documentElement`. `themes.js` calls it itself as it loads, in `<head>`, so the first paint is in the saved theme |
 
 ## State shape
 

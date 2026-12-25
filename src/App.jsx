@@ -155,14 +155,7 @@ function App() {
     if (!isMobileViewport()) { navPref.current = next; writeNavPref(next); }
   };
   const [mobileMenuOpen, setMobileMenuOpen] = React.useState(false);
-  const [theme, setTheme]                   = useState(() => {
-    try {
-      const saved = localStorage.getItem("theme");
-      return saved && THEMES[saved] ? saved : "graphite";
-    } catch {
-      return "graphite";
-    }
-  });
+  const [theme, setTheme]                   = useState(savedTheme);
 
   // Sync page state with URL hash
   const setPage = id => {

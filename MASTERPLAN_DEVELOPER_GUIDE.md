@@ -59,7 +59,8 @@ holds the declarations to the files. See [type faces](docs/theme.md#type-faces).
 
 Everything that lives *outside* `src/` — `config.js`, `simulation.js`,
 `themes.js` — is still loaded as its own `<script>` and reached as a bare
-global. Do NOT import those; they are not modules.
+global. Do NOT import those; they are not modules. `themes.js` is the one that
+is not deferred: it puts the saved theme on the page before the first paint.
 
 ## Running it
 
