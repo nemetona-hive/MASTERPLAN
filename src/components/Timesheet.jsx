@@ -63,7 +63,8 @@ export function SheetTimesheet() {
   const calcResults   = calcRows.map(rowResult);
   const calcTotalMins = calcResults.reduce((s, r) => s + r.mins, 0);
   const incomplete = calcResults.some(r => ['partial', 'error', 'warn'].includes(r.status));
-  const hasCalcTotal = !incomplete && calcResults.some(r => r.status === 'ok');
+  const anyTime = calcResults.some(r => r.status === 'ok');
+  const hasCalcTotal = !incomplete && anyTime;
 
   // ── Calc actions ───────────────────────────────────────────────────────────
 
@@ -288,7 +289,7 @@ export function SheetTimesheet() {
               <div className="result-card-primary">
               <span className="result-card-title">Total Hours</span>
               <span className="result-card-value">
-                {fmtHHMM(calcTotalMins)}<span className="result-card-unit">h</span>
+                {anyTime ? <>{fmtHHMM(calcTotalMins)}<span className="result-card-unit">h</span></> : "—"}
               </span>
               
               </div>
@@ -296,7 +297,7 @@ export function SheetTimesheet() {
               <div className="result-card-footer">
                 <div className="result-card-footer-item">
                   <span className="result-card-footer-lbl">Decimal time</span>
-                  <span className="result-card-footer-val">{fmtDecimal(calcTotalMins)}</span>
+                  <span className="result-card-footer-val">{anyTime ? fmtDecimal(calcTotalMins) : "—"}</span>
                 </div>
                 <p className="result-card-note">Decimal time is rounded to the nearest quarter hour.</p>
                 

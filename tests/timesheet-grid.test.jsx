@@ -215,4 +215,15 @@ describe("timesheet entry feedback", () => {
     await user.click(cell("lunch", 1));
     expect(drafts.hasEdits(() => true)).toBe(false);
   });
+
+  it("shows a dash for the total until a row has a worked time", async () => {
+    const user = userEvent.setup();
+    render(<SheetTimesheet />);
+    const total = () => document.querySelector(".result-card-value").textContent;
+    expect(total()).toBe("—");
+    await type(user, "start", 1, "8:00");
+    expect(total()).toBe("—");
+    await type(user, "end", 1, "16:00");
+    expect(total()).toBe("8:00h");
+  });
 });

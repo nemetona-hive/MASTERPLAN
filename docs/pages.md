@@ -687,6 +687,8 @@ minutes, rounded to a quarter hour once.
   decide.** Each row rounds its own decimal, and the total rounds the summed
   minutes, so two 8:07 days read 8.00 + 8.00 against a 16.25 total (and Copy
   decimal copies 16.25). The other choice is to add the rounded rows.
+- **The total is a dash until a row has a worked time**, as on the other
+  calculators, not 0:00.
 - **Tab** walks Start, End and Lunch and rolls into the next row; off a
   filled last row it adds one. Off an empty last row it carries on to the
   row's remove button and the presets: adding a row on every Tab was a trap a
