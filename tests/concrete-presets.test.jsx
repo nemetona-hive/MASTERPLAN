@@ -70,4 +70,34 @@ describe("concrete presets", () => {
     fireEvent.click(screen.getByText("Take-off"));
     expect(document.querySelector(".doc-sheet").textContent).toContain("weber S-100");
   });
+
+  it("stops naming the product when its row is edited in the dialog, and offers Apply again", () => {
+    render(<SheetConcrete />);
+    pick("weber S-100");
+    fireEvent.click(screen.getByLabelText("Manage product presets"));
+    expect(screen.getByText("active")).toBeInTheDocument();
+    fireEvent.change(document.getElementById("preset-rate-0"), { target: { value: "3" } });
+    // The calculator still holds 2, so the header and the sheet must not say 3.
+    expect(value("input-slf-rate")).toBe("2");
+    expect(named()).toBe("");
+    fireEvent.click(screen.getAllByTitle("Apply these values to the calculator")[0]);
+    expect(value("input-slf-rate")).toBe("3");
+    expect(named()).toContain("3 kg/m²·mm");
+  });
+
+  it("drops a refused preset's message once a value is typed, or on reset", () => {
+    render(<SheetConcrete />);
+    const type = v => {
+      fireEvent.change(document.getElementById("input-slf-rate"), { target: { value: v } });
+      fireEvent.blur(document.getElementById("input-slf-rate"));
+    };
+    pick("Half filled");
+    expect(screen.getByRole("alert")).toBeInTheDocument();
+    type("2");
+    expect(screen.queryByRole("alert")).toBeNull();
+    pick("Half filled");
+    fireEvent.click(screen.getByText("Global Reset"));
+    fireEvent.click(screen.getByText("Confirm reset?"));
+    expect(screen.queryByRole("alert")).toBeNull();
+  });
 });

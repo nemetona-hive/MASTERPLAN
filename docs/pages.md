@@ -494,8 +494,10 @@ the product's rate. All figures come from `utils/take-off.js`; the page and
   `Concrete.jsx`. The consumption field opens the product list; applying one
   fills consumption, bag weight and bag price, and the product is named above
   the Consumption & Packaging section, and on the printed take-off. A hand
-  edit of any of the three stops naming it. A preset missing its rate or bag
-  weight is refused with a message, not applied half-way.
+  edit of any of the three stops naming it, and so does an edit to its row in
+  Manage Presets, because the calculator still holds the old values. A preset
+  missing its rate or bag weight is refused with a message, not applied
+  half-way; the next hand edit or a reset clears the message.
 - **Manage Presets** opens the table in a dialog, and shows only where Save
   Defaults can write (local mode), as on Gypsum and Pattern Layouts. It
   replaced a collapsible table that sat on the page everywhere, GitHub Pages

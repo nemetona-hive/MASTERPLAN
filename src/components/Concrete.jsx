@@ -4,6 +4,7 @@ import { Icon, NumInput, Row, SegGroup, Stack, useTimedState } from "../shared.j
 import { ManagePresetsButton, PresetField, PresetManager, presetHeader, usePresetLibrary } from "./PresetLibrary.jsx";
 import { TakeOffSheet } from "./TakeOffSheet.jsx";
 import { buildTakeOff } from "../utils/take-off.js";
+import { parseMeasurement } from "../utils/measurements.cjs";
 import { eur } from "../utils/format.js";
 import { ProjectSection } from "./ProjectMenu.jsx";
 
@@ -84,11 +85,16 @@ export function SheetConcrete() {
     if (!resetArmed) { armReset(true); return; }
     disarmReset();
     setJob(current => ({ ...blankJob(), areaMode: current.areaMode, thickMode: current.thickMode }));
-    setActivePreset(null);
+    library.edited();
   };
 
   /* A hand edit means the values are no longer the preset's. */
   const productChange = name => v => { if (v !== job[name]) library.edited(); set(name)(v); };
+  /* So does an edit to the applied preset in its dialog: the calculator still
+     holds the old values, and the row gets its Apply button back. */
+  const applied = library.selected;
+  const stale = !!applied && library.fields.some(name => parseMeasurement(applied[name]) !== parseMeasurement(job[name]));
+  React.useEffect(() => { if (stale) setActivePreset(null); }, [stale, setActivePreset]);
 
   const hasAnyInput = INPUTS.some(name => !empty(job[name]));
   const req = name => hasAnyInput && empty(job[name]);
@@ -105,7 +111,7 @@ export function SheetConcrete() {
    * are real answers to different questions, and a screen showing one while a
    * printout showed the other is how somebody buys the wrong amount of
    * concrete. One model, and the sheet reads the same object. */
-  const takeOff = buildTakeOff({ ...job, product: library.selected?.name || "" });
+  const takeOff = buildTakeOff({ ...job, product: applied && !stale ? applied.name : "" });
 
   /* Staged for printing, and printed from an EFFECT rather than the click:
      window.print() blocks on the dialog, so calling it in the handler opens a

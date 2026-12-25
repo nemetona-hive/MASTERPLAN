@@ -98,8 +98,9 @@ export function usePresetLibrary(lib, { onApply, active, setActive }) {
     update: (idx, field, value) => setPresets(list => list.map((p, i) => (i === idx ? { ...p, [field]: value } : p))),
     add: () => setPresets(list => [...list, blank(lib)]),
     save,
-    /** A hand edit means the values are no longer the preset's. */
-    edited: () => setActive(null)
+    /** A hand edit means the values are no longer the preset's, and a refusal
+        has been answered. */
+    edited: () => { setActive(null); setError(""); }
   };
 }
 
