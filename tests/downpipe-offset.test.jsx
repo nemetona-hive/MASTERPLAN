@@ -1,11 +1,12 @@
 // @vitest-environment jsdom
 import { describe, expect, it } from "vitest";
-import { render, fireEvent, screen } from "@testing-library/react";
+import { act, render, fireEvent, screen } from "@testing-library/react";
 import { React } from "../src/react-globals.js";
 import { GRAPH_B, GuiderToruPolv70 } from "../src/components/guider/ToruPolv70.jsx";
 import {
   MESSAGES, lengthFromOffset, offsetFromLength, solveOffset
 } from "../src/utils/downpipe-offset.js";
+import { docUndoState, registerDocHistory, undoDocStep } from "../src/utils/doc-undo.js";
 
 /* The manufacturer chart's check values at α 70°, C 152. The source prompt
    listed 1232.7 for L 1150; the formula gives 1232.646…, so 1232.6 is right
@@ -117,13 +118,16 @@ describe("the Toru põlv 70° calculator", () => {
 
   /* jsdom has no layout and no PointerEvent: give the graph a 640px box and
      a pointer event that carries clientX, so a press lands where it would. */
-  const pressGraph = B => {
-    if (!window.PointerEvent) window.PointerEvent = class extends MouseEvent {};
+  const onGraph = (event, B, extra) => {
+    if (!window.PointerEvent) window.PointerEvent = class extends MouseEvent {
+      constructor(type, init = {}) { super(type, init); Object.defineProperty(this, "pointerType", { value: init.pointerType || "" }); }
+    };
     const svg = document.querySelector(".guider-graph-svg");
     svg.getBoundingClientRect = () => ({ left: 0, top: 0, width: 640, height: 397 });
     const plotW = 640 - 52 - 14;
-    fireEvent.pointerDown(svg, { clientX: 52 + (B - GRAPH_B[0]) / (GRAPH_B[1] - GRAPH_B[0]) * plotW });
+    fireEvent[event](svg, { clientX: 52 + (B - GRAPH_B[0]) / (GRAPH_B[1] - GRAPH_B[0]) * plotW, clientY: 200, ...extra });
   };
+  const pressGraph = (B, extra) => onGraph("pointerDown", B, extra);
 
   it("puts B first and treats it as the entered field until L is typed", () => {
     render(<GuiderToruPolv70 />);
@@ -147,6 +151,64 @@ describe("the Toru põlv 70° calculator", () => {
     pressGraph(700);
     expect(field("input-toru-B").value).toBe("700");
     expect(entered()).toBe("B");
+  });
+
+  it("takes no value from a press of another button", () => {
+    render(<GuiderToruPolv70 />);
+    type("input-toru-B", 400);
+    pressGraph(700, { button: 2 });
+    expect(field("input-toru-B").value).toBe("400");
+  });
+
+  /* A finger on the graph may be scrolling the page: the browser then cancels
+     the pointer, and nothing may have been set by the landing alone. */
+  it("leaves the value alone when a finger lands on the graph to scroll", () => {
+    const touch = { pointerType: "touch" };
+    render(<GuiderToruPolv70 />);
+    type("input-toru-B", 400);
+    pressGraph(700, touch);
+    onGraph("pointerMove", 705, { ...touch, clientY: 230 });
+    onGraph("pointerCancel", 705, touch);
+    expect(field("input-toru-B").value).toBe("400");
+    // A vertical swipe the page had no room to scroll for ends in a lift.
+    pressGraph(700, touch);
+    onGraph("pointerUp", 700, { ...touch, clientY: 60 });
+    expect(field("input-toru-B").value).toBe("400");
+  });
+
+  it("sets the value from a tap, and from a finger moving sideways", () => {
+    const touch = { pointerType: "touch" };
+    render(<GuiderToruPolv70 />);
+    type("input-toru-B", 400);
+    pressGraph(700, touch);
+    onGraph("pointerUp", 700, touch);
+    expect(field("input-toru-B").value).toBe("700");
+    pressGraph(500, touch);
+    onGraph("pointerMove", 900, touch);
+    expect(field("input-toru-B").value).toBe("900");
+  });
+
+  it("makes one undo step of a whole drag on the graph", () => {
+    registerDocHistory(null);
+    render(<GuiderToruPolv70 />);
+    type("input-toru-B", 400);
+    pressGraph(500);
+    onGraph("pointerMove", 600);
+    onGraph("pointerMove", 700);
+    onGraph("pointerUp", 700);
+    expect(field("input-toru-B").value).toBe("700");
+    act(() => { undoDocStep(); });
+    expect(field("input-toru-B").value).toBe("400");
+    expect(docUndoState().canUndo).toBe(false);
+  });
+
+  it("gives α and C back on undo after the chart's values were restored", () => {
+    render(<GuiderToruPolv70 />);
+    fireEvent.click(screen.getByRole("button", { name: "Muuda" }));
+    type("input-toru-angle", 60);
+    fireEvent.click(screen.getByText("Taasta tabeli väärtused"));
+    act(() => { undoDocStep(); });
+    expect(field("input-toru-angle").value).toBe("60");
   });
 
   it("marks the current value on the graph", () => {

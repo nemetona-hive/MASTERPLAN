@@ -185,6 +185,26 @@ try {
   await touchPage.waitForTimeout(100);
   check(await touchPage.getByRole("button", { name: "Open menu", exact: true }).getAttribute("aria-expanded") === "false", "Orientation change closes mobile navigation");
 
+  /* Scrolling past the Guider's graph with a finger on it must not set a value. */
+  await touchPage.setViewportSize({ width: 390, height: 844 });
+  await touchPage.goto(`${base}/#guider`);
+  await touchPage.getByRole("button", { name: "Vihmaveesüsteemid", exact: true }).tap();
+  await touchPage.locator("#input-toru-B").fill("400");
+  await touchPage.locator("#input-toru-B").press("Tab");
+  const graph = touchPage.locator(".guider-graph-svg");
+  await graph.evaluate(el => el.scrollIntoView({ block: "center" }));
+  const plot = await graph.boundingBox();
+  const finger = await phone.newCDPSession(touchPage);
+  const at = dy => [{ x: plot.x + plot.width * 0.6, y: plot.y + plot.height / 2 + dy }];
+  await finger.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: at(0) });
+  for (let dy = 15; dy <= 150; dy += 15) await finger.send("Input.dispatchTouchEvent", { type: "touchMove", touchPoints: at(dy) });
+  await finger.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
+  await touchPage.waitForTimeout(200);
+  check(await touchPage.locator("#input-toru-B").inputValue() === "400", "A swipe over the Guider's graph scrolls and leaves the value alone");
+  await graph.tap();
+  await touchPage.waitForTimeout(200);
+  check(await touchPage.locator("#input-toru-B").inputValue() !== "400", "A tap on the Guider's graph sets the value");
+
   await touchPage.setViewportSize({ width: 390, height: 500 });
   await touchPage.goto(`${base}/#concrete`);
   await touchPage.getByRole("button", { name: "Manage product presets", exact: true }).tap();

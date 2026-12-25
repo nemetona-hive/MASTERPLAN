@@ -1,6 +1,6 @@
 import { React } from "../../react-globals.js";
 import { useSessionState } from "../../utils/session-state.js";
-import { NumInput, Stack } from "../../shared.jsx";
+import { NumInput, Stack, useDocHistory } from "../../shared.jsx";
 import {
   ANGLE_MAX, ANGLE_MIN, CHART_L_MAX, CHART_L_MIN, DEFAULT_ANGLE, DEFAULT_ELBOW_OFFSET,
   MESSAGES, lengthFromOffset, offsetFromLength, roundMm, solveOffset
@@ -69,7 +69,11 @@ function PipeDrawing({ L, B }) {
  * B across, L up, over the manufacturer chart's range. Drawn in real pixels
  * rather than a scaled viewBox, so the tick labels stay a readable size on a
  * phone. Pointing at it reads the line off at that B; pressing or dragging
- * sets the value, keeping whichever field the user is entering in. */
+ * sets the value, keeping whichever field the user is entering in.
+ *
+ * A finger landing on it may be about to scroll the page, so on touch nothing
+ * is set until it lifts in place or has moved sideways. */
+const TOUCH_SLOP = 8;
 export const GRAPH_B = [200, 1250];
 export const GRAPH_L = [50, 1150];
 const PAD = { left: 52, right: 14, top: 14, bottom: 40 };
@@ -101,7 +105,8 @@ function OffsetGraph({ angle, C, point, onPick }) {
   const width = useWidth(wrapRef, 640);
   const height = Math.round(Math.min(420, Math.max(260, width * 0.62)));
   const [hover, setHover] = React.useState(null);
-  const dragging = React.useRef(false);
+  // The press under way: where it began, and whether it is setting the value yet.
+  const press = React.useRef(null);
   const clipId = React.useId();
 
   const plotW = width - PAD.left - PAD.right;
@@ -133,19 +138,29 @@ function OffsetGraph({ angle, C, point, onPick }) {
       <svg width={width} height={height} className="guider-graph-svg" role="img" aria-label={label}
         onPointerDown={e => {
           const hit = readAt(e);
-          if (!hit) return;
-          dragging.current = true;
+          if (!hit || e.button) return;   // the main button only
+          const p = press.current = { x: e.clientX, y: e.clientY, picking: e.pointerType !== "touch" };
           e.currentTarget.setPointerCapture?.(e.pointerId);
-          onPick(hit);
+          if (p.picking) onPick(hit, p);
         }}
         onPointerMove={e => {
           const hit = readAt(e);
+          const p = press.current;
+          if (p && !p.picking) {
+            const dx = Math.abs(e.clientX - p.x);
+            if (dx <= TOUCH_SLOP || dx < Math.abs(e.clientY - p.y)) return;
+            p.picking = true;
+          }
           setHover(hit);
-          if (dragging.current && hit) onPick(hit);
+          if (p && hit) onPick(hit, p);
         }}
-        onPointerUp={() => { dragging.current = false; }}
-        onPointerCancel={() => { dragging.current = false; }}
-        onPointerLeave={() => { if (!dragging.current) setHover(null); }}>
+        onPointerUp={e => {
+          const p = press.current;
+          press.current = null;
+          if (p && !p.picking && Math.hypot(e.clientX - p.x, e.clientY - p.y) <= TOUCH_SLOP) onPick(readAt(e), p);
+        }}
+        onPointerCancel={() => { press.current = null; }}
+        onPointerLeave={() => { if (!press.current) setHover(null); }}>
         <defs>
           <clipPath id={clipId}><rect x={PAD.left} y={PAD.top} width={plotW} height={plotH} /></clipPath>
         </defs>
@@ -213,6 +228,14 @@ export function GuiderToruPolv70() {
   const [angle, setAngle] = useSessionState(KEY + "angle", DEFAULT_ANGLE);
   const [elbowOffset, setElbowOffset] = useSessionState(KEY + "C", DEFAULT_ELBOW_OFFSET);
 
+  /* A press on the graph and the reset write fields nobody typed in, which
+     field undo never sees. */
+  const markStep = useDocHistory({
+    key: "toru-polv",
+    snapshot: () => ({ source, value, angle, elbowOffset }),
+    apply: s => { setSource(s.source); setValue(s.value); setAngle(s.angle); setElbowOffset(s.elbowOffset); }
+  });
+
   const result = solveOffset({
     source,
     value: value === "" ? null : value,
@@ -233,11 +256,15 @@ export function GuiderToruPolv70() {
     setValue(v);
   };
 
-  const pickFromGraph = hit => {
-    setValue(source === "B" ? hit.B : roundMm(hit.L));
+  // One undo step for a whole press, taken when it first changes something.
+  const pickFromGraph = (hit, press) => {
+    const next = source === "B" ? hit.B : roundMm(hit.L);
+    if (next === value) return;
+    if (!press.marked) { press.marked = true; markStep("Graph point"); }
+    setValue(next);
   };
 
-  const resetParams = () => { setAngle(DEFAULT_ANGLE); setElbowOffset(DEFAULT_ELBOW_OFFSET); };
+  const resetParams = () => { markStep("Chart values"); setAngle(DEFAULT_ANGLE); setElbowOffset(DEFAULT_ELBOW_OFFSET); };
   const atChartValues = angle === DEFAULT_ANGLE && elbowOffset === DEFAULT_ELBOW_OFFSET;
 
   // α and C are rarely changed, so they stay folded behind a summary.

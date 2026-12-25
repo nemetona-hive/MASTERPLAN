@@ -666,7 +666,9 @@ its category's `entries`, and there is no routing branch to forget.
     stands clear of the pipe.
   - **Graph** of L against B (B 200–1250, L 50–1150, 100 mm grid) draws the
     line for the current α and C and marks the result; pressing or dragging
-    sets the value through the entered field. It is drawn at its measured pixel
+    sets the value through the entered field, one undo step for the whole
+    press. On touch nothing is set until the finger lifts in place or moves
+    sideways: a finger landing there is often scrolling the page. It is drawn at its measured pixel
     width (ResizeObserver), not a scaled viewBox, so tick labels stay legible on
     a phone.
 
