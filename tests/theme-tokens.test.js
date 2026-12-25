@@ -26,6 +26,16 @@ describe("the saved theme", () => {
     expect(run("a theme since removed")).toBe("graphite");
   });
 
+  it("colours the browser's bar and says whether the page is dark", () => {
+    const seen = {}, meta = { setAttribute: (k, v) => { seen[k] = v; } };
+    const document = { documentElement: { style: { setProperty: (k, v) => { seen[k] = v; } }, setAttribute: () => {} }, querySelector: () => meta };
+    const { THEMES, applyTheme } = new Function("document", "localStorage", `${fs.readFileSync(path.join(ROOT, "themes.js"), "utf8")}\n;return { THEMES, applyTheme };`)(document, { getItem: () => null });
+    for (const [name, scheme] of [["verdant", "light"], ["graphite", "dark"]]) {
+      applyTheme(name);
+      expect([seen.content, seen["color-scheme"]]).toEqual([THEMES[name].colors["--bg"], scheme]);
+    }
+  });
+
   it("is applied before anything is drawn: themes.js is in the head, not deferred", () => {
     const head = fs.readFileSync(path.join(ROOT, "index.html"), "utf8").split("</head>")[0];
     expect(head).toContain('<script src="themes.js"></script>');

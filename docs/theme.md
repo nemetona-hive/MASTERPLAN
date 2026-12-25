@@ -163,8 +163,8 @@ selected.
 ## Theme system
 
 Defined in `themes.js` (loaded as global, not inside `src/`).
-- `THEMES` object maps theme keys to `{ name, label, icon, colors }` where `colors` is CSS var → value
-- `applyTheme(name)` sets CSS custom properties on `:root` and a `data-theme` attribute
+- `THEMES` object maps theme keys to `{ name, label, scheme, icon, colors }` where `colors` is CSS var → value
+- `applyTheme(name)` sets CSS custom properties on `:root`, a `data-theme` attribute, `color-scheme` (the theme's `scheme`) and the `theme-color` meta tag, which colours a phone's address bar and the installed app's title bar
 - App.jsx holds `theme` state (default: `"graphite"`, persisted to `localStorage`), applies via `useEffect`
 - `themes.js` applies the saved theme itself as it loads, from `<head>` and not
   deferred, so the first paint is already in it. When React applied it, Verdant

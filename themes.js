@@ -14,6 +14,7 @@ const THEMES = {
   graphite: {
     name: 'graphite',
     label: 'Graphite',
+    scheme: 'dark',
     icon: '⚫',
     colors: {
       '--bg': '#161718',
@@ -54,6 +55,7 @@ const THEMES = {
   verdant: {
     name: 'verdant',
     label: 'Verdant',
+    scheme: 'light',
     icon: '🍃',
     /* Synced to MONEYFLOW's verdant ("Sage & Ink") — the two had drifted to
        different palettes under the same name. --sys-s0/--sys-s1 are kept in
@@ -142,6 +144,11 @@ const applyTheme = (themeName) => {
     document.documentElement.style.setProperty(key, value);
   });
   
+  // The browser's own parts: the bar round the page (a phone's address bar, the
+  // app window's title bar) and what it draws in it.
+  document.documentElement.style.setProperty('color-scheme', theme.scheme);
+  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', theme.colors['--bg']);
+
   // Store current theme for reference
   document.documentElement.setAttribute('data-theme', themeName);
 };
