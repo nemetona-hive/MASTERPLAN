@@ -1,9 +1,11 @@
 // @vitest-environment jsdom
 import { describe, expect, it } from "vitest";
-import { render, screen, waitFor } from "@testing-library/react";
+import { act, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { React } from "../src/react-globals.js";
 import { SheetTimesheet } from "../src/components/Timesheet.jsx";
+import { docUndoState, registerDocHistory, undoDocStep } from "../src/utils/doc-undo.js";
+import { DraftStore, SessionDraftContext } from "../src/utils/session-state.js";
 
 /*
  * useGridNav where it is actually used: real inputs, real focus.
@@ -176,5 +178,41 @@ describe("timesheet entry feedback", () => {
     render(<SheetTimesheet />);
     expect(screen.getByText("Decimal (¼ h)")).toHaveAttribute("title", expect.stringMatching(/quarter hour/));
     expect(screen.getByRole("button", { name: "Copy decimal" })).toHaveAttribute("title", expect.stringMatching(/quarter hour/));
+  });
+
+  it("takes no undo step for a button press that changed nothing", async () => {
+    registerDocHistory(null);
+    const user = userEvent.setup();
+    render(<SheetTimesheet />);
+    await user.click(screen.getByText("Clear all"));
+    expect(docUndoState().canUndo).toBe(false);
+    await user.click(cell("lunch", 1));
+    await user.click(screen.getByRole("button", { name: "30 min" }));
+    await user.click(screen.getByRole("button", { name: "30 min" }));
+    act(() => { undoDocStep(); });
+    expect(cell("lunch", 1).value).toBe("");
+    expect(docUndoState().canUndo).toBe(false);
+  });
+
+  it("asks for a row when the one last worked in was undone away", async () => {
+    registerDocHistory(null);
+    const user = userEvent.setup();
+    render(<SheetTimesheet />);
+    await user.click(screen.getByText("+ Add row"));
+    await user.click(cell("start", 4));
+    act(() => { undoDocStep(); });
+    await user.click(screen.getByRole("button", { name: "30 min" }));
+    expect(screen.getByRole("status")).toHaveTextContent(/click a row first/i);
+    expect(docUndoState().canRedo).toBe(true);
+  });
+
+  it("does not count clicking into a time and out again as an edit", async () => {
+    const user = userEvent.setup();
+    const drafts = new DraftStore([["Timesheet.jsx:calcRows", [{ id: 1, start: "8:00", end: "16:00", lunch: "" }]]]);
+    render(<SessionDraftContext.Provider value={drafts}><SheetTimesheet /></SessionDraftContext.Provider>);
+    await user.click(cell("start", 1));
+    await user.click(cell("end", 1));
+    await user.click(cell("lunch", 1));
+    expect(drafts.hasEdits(() => true)).toBe(false);
   });
 });

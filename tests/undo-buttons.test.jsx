@@ -58,6 +58,7 @@ describe("the header undo pair", () => {
 
   it("names the action in the tooltip", () => {
     render(<Shell />);
+    fireEvent.click(screen.getByText("+ Add row"));
     fireEvent.click(screen.getByText("Clear all"));
     expect(undoBtn()).toHaveAttribute("title", "Undo Clear all (Ctrl+Z)");
 

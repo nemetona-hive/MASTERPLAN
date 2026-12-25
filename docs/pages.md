@@ -695,6 +695,6 @@ minutes, rounded to a quarter hour once.
 - **Labels follow the row's place on screen** ("Start time, row 1", "Remove
   row 1"), not its id, which never renumbers after a removal.
 - **Clear all** is one click and an undo step, unlike the other pages' two-click
-  resets: kept as it is.
+  resets: kept as it is. A press that changes nothing takes no step.
 - Copy decimal is a `.ts-copy` on the control scale, laid out across the card
   by `.result-card-print`, like the other pages' Take-off buttons.

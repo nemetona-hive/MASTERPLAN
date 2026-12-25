@@ -23,6 +23,7 @@ const LUNCH_PRESETS = [
    they are read-only results, and an arrow that landed on one would be a move
    into a dead end. */
 const TS_COLUMNS = ['start', 'end', 'lunch'];
+const isBlank = rows => rows.length === 3 && rows.every(r => !r.start && !r.end && !r.lunch);
 
 function makeCalcRows() {
   return [1, 2, 3].map(id => ({ id, start: '', end: '', lunch: '' }));
@@ -78,17 +79,21 @@ export function SheetTimesheet() {
     setCalcRows(prev => prev.map(r => r.id === id ? { ...r, [field]: value } : r));
 
   const clearCalc = () => {
+    setActiveRowId(null);
+    if (isBlank(calcRows)) return;   // nothing to take back
     markStep("Clear all");
     nextCalcId.current = 4;
     setCalcRows(makeCalcRows());
-    setActiveRowId(null);
   };
 
   /* A step, even though it writes a text field. The line runs between what a
      button did and what a keystroke did: nobody typed this, so field-undo
      never saw it and there would be nothing to take it back with. */
   const applyLunchPreset = val => {
-    if (activeRowId == null) { setNeedRow(true); return; }
+    // The row last worked in may be gone: an undo takes an added row away.
+    const row = calcRows.find(r => r.id === activeRowId);
+    if (!row) { setNeedRow(true); return; }
+    if (row.lunch === val) return;
     markStep("Set lunch");
     updateCalcRow(activeRowId, 'lunch', val);
   };
@@ -97,7 +102,7 @@ export function SheetTimesheet() {
   const formatTimeInput = (id, field, value) => {
     if (field === 'lunch') return; // lunch uses .MM format, don't convert
     const parsed = parseTime(value);
-    if (parsed !== null && value.trim()) {
+    if (parsed !== null && fmtHHMM(parsed) !== value) {
       updateCalcRow(id, field, fmtHHMM(parsed));
     }
   };
