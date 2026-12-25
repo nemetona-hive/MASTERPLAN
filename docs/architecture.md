@@ -142,7 +142,7 @@ same thing would be a cost with no reader.
 | `DEFAULT_SYM` | Initial symmetric-layout state. Room and panel widths are blank; layout choices retain defaults. |
 | `DEFAULT_GR` | Default items for golden ratio tool |
 | `ICONS` | Map of icon name → FontAwesome class string (defined in config.js) |
-| `PAL_CLASSES` | Palette class maps for segment coloring (s1, s2, s3, s4l, s4s — the three row systems deliberately share one colour) |
+| `PAL_CLASSES` | Palette class for whole pieces (`s1` — Straight, Shifted and Stepped deliberately share one colour) |
 | `fmt` | Formatting helpers: fmt.decimals(v,n), fmt.area(v), fmt.decimal(v), fmt.mm(v). Renders `—` for a non-finite value rather than letting `.toFixed()` print `NaN` next to a unit |
 | `SUMMARY_LABELS` | Label maps for result summary rows (s0, s1s2s3, s4 keys) |
 | `computeS0` | Symmetric layout compute (takes sym state) |

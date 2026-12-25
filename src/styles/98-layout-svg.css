@@ -106,12 +106,6 @@
   font-size: var(--fs-md);
 }
 
-/* Small panel cap */
-.data-preview .layout-svg,
-.data-preview svg.layout-svg {
-  max-height: 420px;
-}
-
 .layout-svg-seg {
   stroke: color-mix(in srgb, var(--color-darkblue) 45%, transparent);
   stroke-width: 1;
@@ -154,11 +148,8 @@
 /* Fill colors matching legacy background colors */
 .layout-svg-seg.color-s1 { fill: var(--sys-s1); }
 .layout-svg-seg.color-s4l { fill: var(--sys-s4); }
-.layout-svg-seg.color-s4s { fill: color-mix(in srgb, var(--sys-s4) 60%, transparent); }
 .layout-svg-seg.color-offcut { fill: var(--viz-offcut); }
 .layout-svg-seg.color-cut { fill: var(--viz-cut); }
-.layout-svg-seg.color-edge { fill: var(--viz-edge); }
-.layout-svg-seg.color-sys1 { fill: var(--sys-s1); }
 
 .layout-svg-seg.is-carry {
   stroke: var(--viz-carry);

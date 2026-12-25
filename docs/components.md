@@ -189,7 +189,7 @@ same rule stated twice.
   - Modal copies use a `large-` ID prefix. The background fields still exist
     behind the scrim, so reusing their IDs can send label and ARIA relationships
     to the wrong copy even while keyboard focus is trapped.
-  - **Mobile Optimization**: Hides secondary settings on mobile to maximize visualization space; enables horizontal scrolling for wide room layouts.
+  - **Mobile Optimization**: Hides secondary settings on mobile to maximize visualization space; the drawing is fitted to the width, never scrolled sideways.
 - **Horizontal Mode (H mode)**: Intentionally gives each row a standard lane height for readability. Partial final rows are drawn inside that lane so narrow rows remain visible.
 - `PanelSummary` — displays detailed statistics and counts for segments.
 - Segments have types: `full`, `cut`, `edge`, `offcut`, `joint` (and `gap`

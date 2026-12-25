@@ -188,7 +188,6 @@ body {
 
 .color-s1 { background: var(--sys-s1); }
 .color-s4l { background: var(--sys-s4); }
-.color-s4s { background: color-mix(in srgb, var(--sys-s4) 60%, transparent); }
 .color-offcut { background: var(--viz-offcut); }
 .color-cut { background: var(--viz-cut); }
 .color-edge { background: var(--viz-edge); }
@@ -2043,7 +2042,6 @@ select:-webkit-autofill {
 	flex-shrink: 0;
 }
 
-.data-preview .sys-head-actions .ts-btn,
 .data-preview .sys-head-actions .num-btn {
 	font-size: var(--fs-xs);
 	padding: 4px 10px;
@@ -2254,12 +2252,6 @@ select:-webkit-autofill {
   font-family: var(--mono);
   font-size: var(--fs-sm);
   color: var(--text-muted);
-}
-
-.preview-head-actions {
-  display: flex;
-  align-items: center;
-  padding-bottom: 4px;
 }
 
 .guider-sheet {
@@ -4575,42 +4567,9 @@ input[type="range"]:focus-visible {
     justify-content: center;
   }
 
-	.mp-modal-large .layout-split {
-		grid-template-columns: 1fr;
-		gap: var(--sp-4);
-		padding-bottom: 0;
-	}
-
-	.mp-modal-large .layout-split > *:nth-child(2) {
-		display: block !important;
-		flex-direction: column !important;
-		align-items: stretch !important;
-		justify-content: flex-start !important;
-		position: static !important;
-		top: auto !important;
-		left: auto !important;
-		right: auto !important;
-		bottom: auto !important;
-		margin-top: 0 !important;
-		z-index: auto !important;
-		background: transparent !important;
-		box-shadow: none !important;
-		border-radius: 0 !important;
-		padding: 0 !important;
-	}
-
-	.mp-modal-large .layout-split > * {
-		width: 100%;
-	}
-
-	.mp-modal-large .data-control,
 	.mp-modal-large .control-panel {
 		width: auto;
 		max-width: none;
-	}
-
-	.mp-modal-large .data-control {
-		display: none !important;
 	}
 
 	.mp-modal-large .data-preview {
@@ -4771,11 +4730,6 @@ input[type="range"]:focus-visible {
   font-size: var(--fs-md);
 }
 
-.data-preview .layout-svg,
-.data-preview svg.layout-svg {
-  max-height: 420px;
-}
-
 .layout-svg-seg {
   stroke: color-mix(in srgb, var(--color-darkblue) 45%, transparent);
   stroke-width: 1;
@@ -4817,11 +4771,8 @@ input[type="range"]:focus-visible {
 
 .layout-svg-seg.color-s1 { fill: var(--sys-s1); }
 .layout-svg-seg.color-s4l { fill: var(--sys-s4); }
-.layout-svg-seg.color-s4s { fill: color-mix(in srgb, var(--sys-s4) 60%, transparent); }
 .layout-svg-seg.color-offcut { fill: var(--viz-offcut); }
 .layout-svg-seg.color-cut { fill: var(--viz-cut); }
-.layout-svg-seg.color-edge { fill: var(--viz-edge); }
-.layout-svg-seg.color-sys1 { fill: var(--sys-s1); }
 
 .layout-svg-seg.is-carry {
   stroke: var(--viz-carry);

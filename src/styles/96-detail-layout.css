@@ -59,7 +59,7 @@
    empty. Its track minimums also floored the element at 220 + 280 + gap = 516px
    on viewports as narrow as 360px, which is where the horizontal overflow on
    phones came from. The controls it was arranging are hidden at this width
-   anyway, by `.u-hide-mobile` and by `.mp-modal-large .data-control` above.
+   anyway, by `.u-hide-mobile`.
 
    Stacked block flow is the correct layout for both orientations, and it is
    what `.data-preview` already computes to. */
@@ -613,42 +613,9 @@
 
 
 	/* Large preview modal should use a normal stacked flow on mobile */
-	.mp-modal-large .layout-split {
-		grid-template-columns: 1fr;
-		gap: var(--sp-4);
-		padding-bottom: 0;
-	}
-
-	.mp-modal-large .layout-split > *:nth-child(2) {
-		display: block !important;
-		flex-direction: column !important;
-		align-items: stretch !important;
-		justify-content: flex-start !important;
-		position: static !important;
-		top: auto !important;
-		left: auto !important;
-		right: auto !important;
-		bottom: auto !important;
-		margin-top: 0 !important;
-		z-index: auto !important;
-		background: transparent !important;
-		box-shadow: none !important;
-		border-radius: 0 !important;
-		padding: 0 !important;
-	}
-
-	.mp-modal-large .layout-split > * {
-		width: 100%;
-	}
-
-	.mp-modal-large .data-control,
 	.mp-modal-large .control-panel {
 		width: auto;
 		max-width: none;
-	}
-
-	.mp-modal-large .data-control {
-		display: none !important;
 	}
 
 	.mp-modal-large .data-preview {

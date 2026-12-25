@@ -69,11 +69,7 @@ const ICONS = {
 };
 
 const PAL_CLASSES = {
-  s1: ["color-s1"],
-  s2: ["color-s1"],
-  s3: ["color-s1"],
-  s4l: ["color-s4l"],
-  s4s: ["color-s4s"]
+  s1: ["color-s1"]
 };
 
 // System definitions. Only id/icon/title/subtitle are read (Controls.jsx builds

@@ -260,7 +260,6 @@ body {
  */
 .color-s1 { background: var(--sys-s1); }
 .color-s4l { background: var(--sys-s4); }
-.color-s4s { background: color-mix(in srgb, var(--sys-s4) 60%, transparent); }
 .color-offcut { background: var(--viz-offcut); }
 .color-cut { background: var(--viz-cut); }
 .color-edge { background: var(--viz-edge); }

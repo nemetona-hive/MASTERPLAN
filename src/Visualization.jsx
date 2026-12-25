@@ -832,16 +832,15 @@ export function LayoutPanel({ layout, result, hoveredType, isBest, setHoveredTyp
   );
 }
 
-export function PreviewSection({ id, title, description, headerActions, children }) {
+export function PreviewSection({ id, title, description, children }) {
   return (
     <Stack id={id} gap={3}>
-      {(title || description || headerActions) && (
+      {(title || description) && (
         <div className="preview-head">
           <div className="preview-head-main">
             {title && <h2 className="preview-title">{title}</h2>}
             {description && <p className="preview-desc">{description}</p>}
           </div>
-          {headerActions && <div className="preview-head-actions">{headerActions}</div>}
         </div>
       )}
       <Stack className="preview-data" gap={3}>{children}</Stack>
