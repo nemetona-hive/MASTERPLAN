@@ -233,6 +233,21 @@ Both header controls are components under `src/components/`, not markup inside
 `App.jsx`. That file mounts itself on import and exports nothing, so anything
 written inline in it cannot be rendered by a test.
 
+### Endless animations
+
+A light that loops for ever costs for as long as the page is open, seen or not.
+Two rules, both MONEYFLOW's:
+
+- **Hidden means paused.** At `opacity: 0` it still repaints every frame, so it
+  rests at `animation-play-state: paused` and runs only in the selector that
+  shows it. The menu's active ring broke this and was nearly the whole idle cost
+  of every page (58 ms a second on Concrete, 3 without it).
+- **Move a transform, not a background.** A transform runs on the compositor;
+  `background-position` repainted all eight Home cards on every frame.
+
+`npm run test:browser` fails when anything invisible is running on Home. The
+folded rail's ring is always visible, so it does run, at about 60 ms a second.
+
 ### The header wordmark (the molten lift)
 
 The NEMETONA mark in `app-head` is a token system, not a drawing. Set the

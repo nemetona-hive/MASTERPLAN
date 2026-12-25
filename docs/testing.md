@@ -223,7 +223,10 @@ It uses the same read-only fixture server as `layout`; default-save requests are
 no-ops. It checks keyboard presets, comma decimals, incomplete measurements,
 screen/print stock agreement, invalid times, draft navigation, offline feedback,
 and all nine pages at 320, 360, 390, 768, 844 landscape, 1024 and 1440 pixels.
-Phone result text is checked across every theme. Concrete and multipage cut-list
+Phone result text is checked across every theme. On a phone it also opens the
+menu (every page listed when held sideways, the button's tap area, Back closing
+it), tabs down Concrete to see that the result bar covers no field, and holds
+Home's cards to one screen. Concrete and multipage cut-list
 PDFs and a phone screenshot are written to the reported temporary artifact folder.
 These are Chromium checks, not physical iOS/Android or screen-reader certification.
 
@@ -232,7 +235,8 @@ Pages does). A journey that needs a project open stubs `/api/projects` with
 `page.route` in its own browser context, as the result-bar check does: nothing
 touches disk and the fixture stays read-only. Two traps when writing one:
 
-- `document.getAnimations()` never settles: the wordmark's wave runs forever.
+- `document.getAnimations()` never settles: the wordmark's wave runs forever,
+  and a paused ring never finishes.
   Wait on the element you care about (`el.getAnimations({ subtree: true })`).
 - A `keepalive` request sent while the page unloads is not reliably reported
   by `page.on("request")`. To count saves across a reload, count them in the

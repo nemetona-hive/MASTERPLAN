@@ -79,8 +79,8 @@ too: they and the tests hold class names and ids a clean-up could remove.
   renders, effects, `matchMedia` calls, layout recalculations, project saves and
   repeated derivations. Costs seen in this family of apps: `matchMedia` asked
   once per drawn segment, building an `Intl` formatter for every value, and an
-  endless animation that repaints even when invisible (the wordmark's wave runs
-  forever).
+  endless animation that repaints even when invisible (the menu's
+  hidden ring did, on every page).
 - State: values stored that could be derived, effects that only copy state,
   effects that trigger another render, memos whose inputs change every time.
 - Code: dead branches, unused exports, props and CSS; the same logic written
