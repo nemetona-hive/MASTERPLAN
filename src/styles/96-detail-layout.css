@@ -603,7 +603,8 @@
     border-left: 1px solid var(--edge);
   }
   .result-card-split .result-card-value { flex-wrap: wrap; font-size: var(--fs-xl); }
-  .result-card--concrete { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .result-card--concrete { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: stretch; }
+  .result-card--concrete .result-card-split .result-card-title { display: block; margin-bottom: var(--sp-1); }
   .result-card-print {
     grid-column: 1 / -1;
     width: 100%;

@@ -54,6 +54,6 @@ describe("the guider page", () => {
     render(<SheetGuider />);
     fireEvent.click(entry("Lihtlüliti"));
     fireEvent.click(entry("Lihtlüliti"));
-    expect(screen.getByText("No entry selected. Pick one from the panel on the left.")).toBeTruthy();
+    expect(screen.getByText("No entry selected. Pick one from the list.")).toBeTruthy();
   });
 });

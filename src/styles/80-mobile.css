@@ -467,6 +467,19 @@
  * ----------------------------------------------------------
  */
 
+/* A value beside its labelled Presets and Apply has room for "2600" here and
+   not for "2597.5", so it takes the line above them. */
+@media (max-width: 340px) {
+	.num-row--labeled {
+		display: grid;
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+	}
+
+	.num-row--labeled .num-input {
+		grid-column: 1 / -1;
+	}
+}
+
 @media (max-width: 360px) {
 	:root {
 		--fs-xs: 12px;

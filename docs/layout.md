@@ -169,7 +169,7 @@ the user toggle it afterward.
 On screens at or below 360px, Concrete's Consumption value sits above its
 labeled Presets and Apply buttons. That control column is narrower than the
 main calculator controls, so one row would leave too little width for a
-decimal value.
+decimal value. At or below 340px every value with those two buttons does.
 
 Every `compute*` returns one of three shapes, and a caller that only looks at
 `rows` cannot tell them apart:

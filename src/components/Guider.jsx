@@ -210,7 +210,7 @@ export function SheetGuider() {
               </div>
               <div className="sys-block">
                 <Stack className="section-pad" gap={2}>
-                  <div className="ctrl-sublbl">No entry selected. Pick one from the panel on the left.</div>
+                  <div className="ctrl-sublbl">No entry selected. Pick one from the list.</div>
                 </Stack>
               </div>
             </>

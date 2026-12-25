@@ -474,6 +474,7 @@
 /* A long word in a label breaks rather than pushing the value off the card. */
 .data-preview .gr-preview-card .data-row-lbl {
 	overflow-wrap: anywhere;
+	padding-right: var(--sp-2);
 }
 
 .data-preview .gr-row-marker {
