@@ -387,52 +387,40 @@ export function LayoutVisualization({ result, hoveredType, setHoveredType, rowSt
 
   // ── Strip layout (special case) ──
   if (result.meta.visualization === "strip") {
-    const segments = result.rows[0].segs;
-    const stripParts = segments.flatMap((seg, index) => [
-      { ...seg, key: `piece-${index}` },
-      ...(index < segments.length - 1 && result.meta.gap > 0
-        ? [{ w: result.meta.gap, type: "gap", key: `gap-${index}` }]
-        : [])
+    const { roomWidth, panelWidth, gap, edgeWidth, firstPieceWidth, oneFullEdge } = result.meta;
+    const { segs } = result.rows[0];
+    // As the summary above it says it: an edge of 155.5 is not 156 twice.
+    const mm = value => Number(fmt.decimal(value));
+    const parts = segs.flatMap((seg, i) => [
+      { ...seg, lit: hoveredType === seg.type || (hoveredType === "first" && i === 0) || (hoveredType === "last" && i === segs.length - 1) },
+      ...(i < segs.length - 1 && gap > 0 ? [{ w: gap, type: "gap" }] : [])
     ]);
-    const edgeLegend = result.meta.oneFullEdge
-      ? [
-        ...(result.meta.firstPieceWidth > 0
-          ? [["First piece", `${fmt.mm(result.meta.firstPieceWidth)}mm`, "color-edge"]]
-          : []),
-        ...(result.meta.edgeWidth > 0
-          ? [["Last piece", `${fmt.mm(result.meta.edgeWidth)}mm`, "color-edge"]]
-          : [])
-      ]
-      : [["Edge piece", `${fmt.mm(result.meta.edgeWidth)}mm`, "color-edge"]];
+    const legend = [
+      [oneFullEdge ? "First piece" : "Edge piece", oneFullEdge ? firstPieceWidth : edgeWidth, "color-edge"],
+      ["Last piece", oneFullEdge ? edgeWidth : 0, "color-edge"],
+      ["Full panel", result.stats.full && panelWidth, "color-sys1"],
+      ["Gap", gap, "strip-gap"]
+    ].filter(([, value]) => value > 0);
+    const width = seg => ({ width: `${seg.w / roomWidth * 100}%` });
     return (
       <div className="strip-visual">
         <div className="strip">
-        {stripParts.map((seg, i) => {
-          const wp = seg.w / result.meta.roomWidth * 100;
-          const segClass = seg.type === "gap" ? "strip-gap" : seg.type === "edge" ? "color-edge" : "color-sys1";
-          const isDimmed = hoveredType && seg.type === hoveredType;
-          return (
-            <div key={i} className={"strip-seg " + segClass + (isDimmed ? " seg-highlight" : "")}
-              title={`${fmt.decimal(seg.w)}mm`} style={{ width: `${wp}%` }} />
-          );
-        })}
+          {parts.map((seg, i) => (
+            <div key={i} className={`strip-seg ${seg.type === "gap" ? "strip-gap" : seg.type === "edge" ? "color-edge" : "color-sys1"}${seg.lit ? " seg-highlight" : ""}`}
+              title={`${mm(seg.w)}mm`} style={width(seg)} />
+          ))}
         </div>
-        <div className="strip-measurements" aria-label="Piece widths">
-        {stripParts.map((seg, i) => {
-            const wp = seg.w / result.meta.roomWidth * 100;
-            return (
-              <div key={i} className="strip-measurement" style={{ width: `${wp}%` }}>
-                <span aria-label={`${fmt.decimal(seg.w)} millimetres${seg.type === "gap" ? " gap" : ""}`}>{fmt.mm(seg.w)}</span>
-              </div>
-            );
-          })}
+        <div className="strip-measurements" role="group" aria-label="Piece widths in millimetres">
+          {parts.map((seg, i) => (
+            <div key={i} className="strip-measurement" style={width(seg)}><span>{mm(seg.w)}</span></div>
+          ))}
         </div>
         <div className="strip-support">
           <Stack direction="row" gap={3} className="strip-legend">
-            {[...edgeLegend, ["Full panel", `${result.meta.panelWidth}mm`, "color-sys1"], ...(result.meta.gap > 0 ? [["Gap", `${fmt.mm(result.meta.gap)}mm`, "strip-gap"]] : [])].map(([label, value, color]) => (
+            {legend.map(([label, value, color]) => (
               <div key={label} className="strip-legend-item">
                 <span aria-hidden="true" className={"strip-legend-dot " + color} />
-                <span className="strip-legend-lbl">{label} ({value})</span>
+                <span className="strip-legend-lbl">{label} ({mm(value)}mm)</span>
               </div>
             ))}
           </Stack>

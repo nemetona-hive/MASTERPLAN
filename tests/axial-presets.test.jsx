@@ -68,3 +68,23 @@ describe("axial alignment presets", () => {
     cleanup();
   });
 });
+
+describe("axial alignment strip", () => {
+  const show = sym => render(<SheetSymmetricLayout sym={{ ...DEFAULT_SYM, ...sym }} setSym={() => {}} />);
+  const lit = () => [...document.querySelectorAll(".strip-seg")].map((e, i) => (e.classList.contains("seg-highlight") ? i : -1)).filter(i => i >= 0);
+
+  it("gives a half-millimetre edge the width the summary gives", () => {
+    show({ roomWidth: 3333, panelWidth: 300, gap: 2 });
+    expect(document.querySelector(".strip-measurement").textContent).toBe("155.5");
+    expect(screen.getByText("Edge piece (155.5mm)")).toBeInTheDocument();
+  });
+
+  it("lights only the piece a row is about", () => {
+    show({ roomWidth: 4000, panelWidth: 600, gap: 3, oneFullEdge: true, customFirstPieceWidth: 250 });
+    const over = name => { fireEvent.mouseEnter(screen.getByText(name)); fireEvent.click(screen.getByText(name)); return lit(); };
+    expect(over("First piece width")).toEqual([0]);
+    cleanup();
+    show({ roomWidth: 4000, panelWidth: 600, gap: 3, oneFullEdge: true, customFirstPieceWidth: 250 });
+    expect(over("Last piece width")).toEqual([14]);
+  });
+});

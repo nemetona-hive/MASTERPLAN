@@ -373,6 +373,34 @@ try {
   }
   await inkPage.close();
 
+  /* Axial Alignment's strip holds its last piece however many there are, and a
+     length under it is either whole or not shown. */
+  for (const [name, options] of [["desktop", { viewport: { width: 1440, height: 900 } }],
+    ["phone", { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true }]]) {
+    const axial = await browser.newContext(options);
+    const axialPage = await axial.newPage();
+    axialPage.on("pageerror", e => errors.push(e.message));
+    await axialPage.goto(`${base}/#symmetric-layout`);
+    for (const [room, panel, gap] of [[3333, 300, 2], [12000, 110, 2]]) {
+      for (const [id, value] of [["room-width", room], ["panel-width", panel], ["gap", gap]]) {
+        await axialPage.locator(`#input-sym-${id}`).fill(String(value));
+        await axialPage.locator(`#input-sym-${id}`).press("Tab");
+      }
+      await axialPage.waitForFunction(p => document.querySelector(".strip-legend")?.textContent.includes(`(${p}mm)`), panel);
+      const read = await axialPage.evaluate(() => {
+        const box = e => e.getBoundingClientRect();
+        const strip = box(document.querySelector(".strip"));
+        const labels = [...document.querySelectorAll(".strip-measurement")].map(cell => [box(cell), box(cell.firstChild), cell.textContent])
+          .filter(([cell, text]) => text.top < cell.bottom - 1);
+        return { over: Math.round(box(document.querySelector(".strip-seg:last-child")).right - strip.right), shown: labels.length,
+          cut: labels.filter(([cell, text]) => text.left < cell.left - 0.5 || text.right > cell.right + 0.5).map(l => l[2]) };
+      });
+      check(read.over <= 0 && !read.cut.length && (panel === 110 || read.shown > 0),
+        `Axial strip keeps its last piece and cuts no length, ${name} ${room}/${panel}: ${JSON.stringify(read)}`);
+    }
+    await axial.close();
+  }
+
   /* Whether the best layout has been opened is kept in App, so that leaving
      the page does not reopen one the user closed. Opening a project is a new
      job, and still has to open its best. Stubbed as above. */

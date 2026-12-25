@@ -1,5 +1,5 @@
 import { React } from "../react-globals.js";
-import { ControlPanel, NumInput, SegGroup, SelectedPresetDetail, Stack, clampNumber, useDocHistory } from "../shared.jsx";
+import { ControlPanel, NumInput, SegGroup, SelectedPresetDetail, Stack, useDocHistory } from "../shared.jsx";
 import { PresetField, usePresetLibrary } from "./PresetLibrary.jsx";
 import { useSessionState } from "../utils/session-state.js";
 import { LayoutEmptyState, LayoutPanel, PreviewSection } from "../Visualization.jsx";
@@ -9,11 +9,6 @@ import { ProjectSection } from "./ProjectMenu.jsx";
 const validDimension = (value, min, max) => {
   const parsed = parseMeasurement(value);
   return Number.isFinite(parsed) && parsed >= min && parsed <= max;
-};
-// Blank or unparseable is missing, not the minimum.
-const clampOptionalDimension = (value, min, max) => {
-  const n = parseMeasurement(value);
-  return Number.isFinite(n) ? clampNumber(n, min, max, min) : "";
 };
 
 /* The page's two preset lists, on the shared preset system (PresetLibrary.jsx):
@@ -84,15 +79,17 @@ export function SheetSymmetricLayout({ sym, setSym }) {
   React.useEffect(keepWhileMatching(activeArea, setActiveArea, area.presets, sym.roomWidth),
     [activeArea, area.presets, sym.roomWidth]);
   /* eslint-enable react-hooks/exhaustive-deps */
+  // NumInput has parsed and clamped it; a field left as it was is not an edit.
+  const setField = key => value => setSym(s => (s[key] === value ? s : { ...s, [key]: value }));
   const presetError = product.error || area.error;
 
+  const result = ready ? computeS0(sym) : null;
   const layout = {
     id: "s0",
     title: sym.oneFullEdge ? "Asymmetric layout" : "Symmetric layout",
-    description: sym.oneFullEdge ? "One full edge piece, then repeated pieces" : "Equal edge pieces, full pieces in center",
+    description: sym.oneFullEdge ? `${result?.meta.firstPieceWidth ? "A cut first piece" : "One full edge piece"}, then repeated pieces` : "Equal edge pieces, full pieces in center",
     summaryGroupTitles: ["Pieces", "Totals"]
   };
-  const result = ready ? computeS0(sym) : null;
   return (
     <>
       <Stack id="data-control" className="data-control" gap={4}>
@@ -105,28 +102,27 @@ export function SheetSymmetricLayout({ sym, setSym }) {
           <Stack gap={3} className="ctrl-list">
             <PresetField library={area} field="width" id="input-sym-room-width" label="Area width (mm)"
               value={sym.roomWidth} min={100} max={50000} req={started && !roomComplete}
-              onChange={v => setSym(s => ({ ...s, roomWidth: clampOptionalDimension(v, 100, 50000) }))} />
+              onChange={setField("roomWidth")} />
             <PresetField library={product} field="width" id="input-sym-panel-width" label="Product width (mm)"
               value={sym.panelWidth} min={100} max={8000} req={started && !materialComplete}
-              onChange={v => setSym(s => ({ ...s, panelWidth: clampOptionalDimension(v, 100, 8000) }))} />
+              onChange={setField("panelWidth")} />
           </Stack>
         </ControlPanel>
         {presetError && <p role="alert" className="input-error">{presetError}</p>}
         <ControlPanel id="control-sym-settings" title="Settings" noToggle className="form-section-card">
           <Stack gap={3}>
-            <NumInput id="input-sym-gap" label="Gap (mm)" value={sym.gap ?? 0}
-              onChange={v => setSym(s => ({ ...s, gap: clampNumber(v, 0, 50000, 0) }))} min={0} />
+            <NumInput id="input-sym-gap" label="Gap (mm)" value={sym.gap ?? 0} onChange={setField("gap")} />
             <Stack gap={1} className="ctrl-lbl">
               <span className="ctrl-sublbl">Layout style</span>
               <SegGroup label="Layout" value={sym.oneFullEdge ? "asym" : "sym"}
                 options={[["asym", "Asymmetric"], ["sym", "Symmetric"]]}
                 onChange={v => {
                   markStep(v === "asym" ? "Asymmetric" : "Symmetric");
-                  setSym(s => ({ ...s, oneFullEdge: v === "asym" }));
+                  setField("oneFullEdge")(v === "asym");
                 }} />
             </Stack>
             {sym.oneFullEdge && (
-              <NumInput id="input-sym-custom-first" label="First piece width (mm)" value={sym.customFirstPieceWidth ?? ""} onChange={v => setSym(s => ({ ...s, customFirstPieceWidth: clampNumber(v, 0, 50000, 0) }))} min={0} />
+              <NumInput id="input-sym-custom-first" label="First piece width (mm)" value={sym.customFirstPieceWidth ?? ""} onChange={setField("customFirstPieceWidth")} />
             )}
           </Stack>
         </ControlPanel>

@@ -382,9 +382,9 @@ function computeS0(state) {
     rows: [{ segs }],
     stats: { full, cut, total: segs.length },
     summaryRows: [
-      ...(firstPieceWidth ? [mm("First piece width", firstPieceWidth, { hi: true, hoverType: "edge" })] : []),
+      ...(firstPieceWidth ? [mm("First piece width", firstPieceWidth, { hi: true, hoverType: "first" })] : []),
       { label: L.fullPanels, value: full, unit: "pcs", hi: true, hoverType: "full" },
-      oneFullEdge ? mm("Last piece width", edgeWidth, { hi: true, hoverType: "edge" })
+      oneFullEdge ? mm("Last piece width", edgeWidth, { hi: true, hoverType: edgeWidth > 0 ? "last" : undefined })
         : mm(L.edgeWidth, edgeWidth, { hi: true, hoverType: "edge" }),
       { label: L.cutEdge, value: String(cut), unit: "pcs", hoverType: "edge" },
       { label: L.totalToBuy, value: segs.length, unit: "pcs", hi: true },

@@ -2127,9 +2127,8 @@ select:-webkit-autofill {
 }
 
 .data-preview .strip-seg {
-	border-right: 0.5px solid color-mix(in srgb, var(--color-darkblue) 15%, transparent);
-	overflow: hidden;
-	flex-shrink: 0;
+	box-shadow: inset -0.5px 0 color-mix(in srgb, var(--color-darkblue) 15%, transparent);
+	min-width: 0;
 }
 
 .data-preview .strip-seg.seg-highlight {
@@ -2137,8 +2136,9 @@ select:-webkit-autofill {
 }
 
 .data-preview .strip-seg.strip-gap {
+	min-width: 1px;
 	background: var(--surface-2);
-	box-shadow: inset 1px 0 var(--divider), inset -1px 0 var(--divider);
+	box-shadow: none;
 }
 
 .data-preview .strip-measurements {
@@ -2150,10 +2150,13 @@ select:-webkit-autofill {
 
 .data-preview .strip-measurement {
 	position: relative;
-	flex-shrink: 0;
+	display: flex;
+	flex-wrap: wrap;
+	justify-content: center;
+	height: calc(var(--sp-2) + 1.5 * var(--fs-sm));
+	line-height: calc(1.5 * var(--fs-sm));
 	padding-top: var(--sp-2);
 	overflow: hidden;
-	text-align: center;
 	white-space: nowrap;
 	color: var(--text-muted);
 }
@@ -2166,6 +2169,12 @@ select:-webkit-autofill {
 	width: 1px;
 	height: var(--sp-2);
 	background: var(--divider);
+}
+
+.data-preview .strip-measurement::after {
+	content: "";
+	order: -1;
+	height: 100%;
 }
 
 .data-preview .strip-measurement span {

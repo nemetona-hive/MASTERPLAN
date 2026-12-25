@@ -95,6 +95,10 @@ four panels' open state (`layoutPanelsOpen`).
   itself, which refused 475 of 11,000 widths for 110 mm boards at 5 mm.
 - **Asymmetric** divides once, with `MIN_PIECE_EPS` for decimals, so 300.3 holds
   three panels of 100.1. A first piece as wide as the panel is a whole panel.
+- **The strip** never pushes its last piece out: pieces shrink so that each gap
+  can keep its one pixel. A length shows only where it fits its piece (CSS
+  alone: one that does not wraps to a second line, which is cut off); the
+  legend always has the figures, rounded as the summary rounds them.
 - **Two preset lists, on the shared preset system** (`AXIAL_PRODUCT_LIBRARY`,
   `AXIAL_AREA_LIBRARY` in `SymmetricLayout.jsx`): products for the panel
   width, inputs for the area width. Only a preset's width is used.
