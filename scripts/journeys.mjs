@@ -180,6 +180,19 @@ try {
   const touchPage = await phone.newPage();
   await touchPage.goto(`${base}/#concrete`);
   check(await touchPage.locator(".result-card-value").first().innerText() === "—", "An empty Concrete form shows a dash in the phone's result bar, not 0 bags");
+  /* Tab reaches a field at the end of the page: it has to stop above the fixed bar. */
+  await touchPage.locator("#input-slf-area").focus();
+  const covered = [];
+  for (let i = 0; i < 24; i++) {
+    await touchPage.keyboard.press("Tab");
+    const name = await touchPage.evaluate(() => {
+      const el = document.activeElement, bar = document.querySelector(".layout-split > :nth-child(2)");
+      if (!el.closest("#page-main") || bar.contains(el)) return "";
+      return el.getBoundingClientRect().bottom > bar.getBoundingClientRect().top + 1 ? el.id || el.textContent.trim() : "";
+    });
+    if (name) covered.push(name);
+  }
+  check(!covered.length, `The phone's result bar covers nothing Tab reaches (${covered.join(", ")})`);
   await touchPage.getByRole("button", { name: "Open menu", exact: true }).tap();
   check(await touchPage.getByRole("button", { name: "Close menu", exact: true }).getAttribute("aria-expanded") === "true", "Touch opens mobile navigation");
   await touchPage.getByRole("button", { name: "Pattern Layouts", exact: true }).tap();

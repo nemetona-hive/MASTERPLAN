@@ -43,6 +43,12 @@
 		overflow-x: hidden;
 	}
 
+	/* The result bar lies over the end of the page, so a field reached with Tab
+	   or the keyboard's own Next stops above it, not behind it. */
+	:is(.page-main, .page-scroll, .ts-body):has(.layout-split) {
+		scroll-padding-bottom: calc(var(--result-bar-height, 160px) + var(--sp-2));
+	}
+
 	.main-data {
 		flex-direction: column;
 		flex: 0 0 auto;

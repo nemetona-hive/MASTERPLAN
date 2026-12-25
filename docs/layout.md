@@ -255,6 +255,8 @@ is what makes the identity key sound — keep it that way.
 The mobile header uses separate grid cells for the wordmark and actions. Result
 cards group their primary title/value; concrete uses a two-column result grid
 with a separate print row. Fixed result bars account for safe-area padding and
-report their actual height through ResizeObserver to reserve scroll space.
+report their actual height through ResizeObserver to reserve scroll space. The
+page's scroller takes the same height as `scroll-padding-bottom`, so a field
+reached with Tab or a keyboard's Next stops above the bar.
 The observer is disconnected on route changes. Short landscape bars have a
 bounded, scrollable height.
