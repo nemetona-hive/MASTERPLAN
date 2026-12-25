@@ -180,6 +180,11 @@ try {
   const touchPage = await phone.newPage();
   await touchPage.goto(`${base}/#concrete`);
   check(await touchPage.locator(".result-card-value").first().innerText() === "—", "An empty Concrete form shows a dash in the phone's result bar, not 0 bags");
+  /* The icon is 22px; what answers a tap has to be a finger wide. */
+  const menuBox = await touchPage.getByRole("button", { name: "Open menu", exact: true }).boundingBox();
+  const menuAt = [menuBox.x + menuBox.width / 2, menuBox.y + menuBox.height / 2];
+  check(await touchPage.evaluate(([x, y]) => [[-20, 0], [20, 0], [0, -16], [0, 16]].every(([dx, dy]) =>
+    document.elementFromPoint(x + dx, y + dy)?.closest(".nav-menu-icon")), menuAt), "The menu button answers a tap within 20px of its middle");
   /* Tab reaches a field at the end of the page: it has to stop above the fixed bar. */
   await touchPage.locator("#input-slf-area").focus();
   const covered = [];

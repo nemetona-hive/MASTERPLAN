@@ -104,7 +104,8 @@
 	/* Nav becomes a vertical drawer list */
 	.nav {
 		width: 100% !important;
-		flex-direction: column;
+		/* The rail's right-hand seam; a full-width bar has no neighbour. */
+		box-shadow: none;
 		align-items: stretch;
 		/* Desktop makes .nav fill the rail so the bottom section pins to the
 		   floor. A drawer has no floor to pin to — it is as tall as it needs to
@@ -120,8 +121,7 @@
 	}
 
 	/* Mobile: hide items by default, show when menu is open */
-	.nav-items,
-	.nav-bottom {
+	.nav-items {
 		display: none;
 	}
 
@@ -135,8 +135,7 @@
 	}
 
 	/* Show items only when mobile menu is open */
-	.nav.nav-mobile-open .nav-items,
-	.nav.nav-mobile-open .nav-bottom {
+	.nav.nav-mobile-open .nav-items {
 		display: flex;
 		flex-direction: column;
 		flex: 1 1 auto;
@@ -178,10 +177,18 @@
 		display: none;
 	}
 
+	/* The icon keeps its size; the area that answers a tap is the touch step. */
 	.nav-menu-icon {
-		display: inline-flex;
-		align-items: center;
-		justify-content: center;
+		position: relative;
+	}
+
+	.nav-menu-icon::before {
+		content: '';
+		position: absolute;
+		inset: 50% auto auto 50%;
+		width: var(--ctl-h-touch);
+		height: var(--ctl-h-touch);
+		translate: -50% -50%;
 	}
 
 	.page-main {

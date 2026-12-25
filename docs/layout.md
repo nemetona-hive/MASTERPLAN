@@ -226,7 +226,8 @@ is what makes the identity key sound — keep it that way.
     narrowest the preview gets at any width above the phone breakpoint. Reuses
     the 1024px line rather than adding one, and the mobile block inherits this
     stacking rather than restating it
-- Nav collapses to hamburger on mobile, sidebar on desktop
+- Nav collapses to hamburger on mobile, sidebar on desktop. Its icon is drawn at
+  22px and answers a tap over the 44px touch step (`.nav-menu-icon::before`)
 - `isMobile` state in App.jsx tracks the media query itself (`change`), not
   `resize` — one re-render per real crossing rather than one per URL-bar nudge.
   Back and forward close the drawer too: the page changed underneath it.

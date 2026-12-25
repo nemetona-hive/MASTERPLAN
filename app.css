@@ -3306,7 +3306,8 @@ input[type="range"]:focus-visible {
 
 	.nav {
 		width: 100% !important;
-		flex-direction: column;
+
+		box-shadow: none;
 		align-items: stretch;
 
 		flex: 0 1 auto;
@@ -3319,8 +3320,7 @@ input[type="range"]:focus-visible {
 		background: color-mix(in srgb, var(--color-darkblue) 92%, transparent);
 	}
 
-	.nav-items,
-	.nav-bottom {
+	.nav-items {
 		display: none;
 	}
 
@@ -3333,8 +3333,7 @@ input[type="range"]:focus-visible {
 		border-bottom: 1px solid color-mix(in srgb, var(--color-primary) 30%, transparent);
 	}
 
-	.nav.nav-mobile-open .nav-items,
-	.nav.nav-mobile-open .nav-bottom {
+	.nav.nav-mobile-open .nav-items {
 		display: flex;
 		flex-direction: column;
 		flex: 1 1 auto;
@@ -3374,9 +3373,16 @@ input[type="range"]:focus-visible {
 	}
 
 	.nav-menu-icon {
-		display: inline-flex;
-		align-items: center;
-		justify-content: center;
+		position: relative;
+	}
+
+	.nav-menu-icon::before {
+		content: '';
+		position: absolute;
+		inset: 50% auto auto 50%;
+		width: var(--ctl-h-touch);
+		height: var(--ctl-h-touch);
+		translate: -50% -50%;
 	}
 
 	.page-main {
