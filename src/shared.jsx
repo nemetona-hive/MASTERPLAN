@@ -788,7 +788,7 @@ export function getLinkedCardMarker(id) {
 }
 
 // Reusable linked-card interaction:
-// click control card -> matching preview card stays active
+// press or tab into a control card -> matching preview card stays active
 // click elsewhere -> clear active preview
 export function useLinkedCardHighlight(groupId) {
   const [activeId, setActiveId] = React.useState(null);
@@ -805,7 +805,8 @@ export function useLinkedCardHighlight(groupId) {
   const bindControl = id => ({
     "data-link-group": groupId,
     "data-link-role": "control",
-    onPointerDown: () => setActiveId(id)
+    onPointerDown: () => setActiveId(id),
+    onFocus: () => setActiveId(id)
   });
 
   const isActive = id => activeId === id;

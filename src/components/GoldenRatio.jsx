@@ -111,7 +111,7 @@ export function SheetGoldenRatio({ grItems: baseItems, setGrItems: setBaseItems 
                 <Stack className="section-pad gr-section-pad" gap={3}>
                   <div className="data-row">
                     <span className="data-row-lbl">Value{suffix && <> <span className="num-lbl-raw">{suffix}</span></>}</span>
-                    <span className="data-row-val hi">{series.valid ? String(series.base) : "-"}</span>
+                    <span className="data-row-val hi">{series.valid ? String(series.base) : "—"}</span>
                     <span className="data-row-unit">mm</span>
                     <span className="gr-row-marker">{getLinkedCardMarker(item.id)}</span>
                   </div>

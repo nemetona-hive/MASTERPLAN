@@ -483,6 +483,11 @@
 	transform: translateY(-1px);
 }
 
+/* A long word in a label breaks rather than pushing the value off the card. */
+.data-preview .gr-preview-card .data-row-lbl {
+	overflow-wrap: anywhere;
+}
+
 .data-preview .gr-row-marker {
 	display: inline-flex;
 	align-items: center;

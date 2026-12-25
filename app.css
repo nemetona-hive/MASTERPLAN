@@ -1699,6 +1699,10 @@ select:-webkit-autofill {
 	transform: translateY(-1px);
 }
 
+.data-preview .gr-preview-card .data-row-lbl {
+	overflow-wrap: anywhere;
+}
+
 .data-preview .gr-row-marker {
 	display: inline-flex;
 	align-items: center;

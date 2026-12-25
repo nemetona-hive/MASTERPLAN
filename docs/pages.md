@@ -616,7 +616,8 @@ reads every figure from it.
   drops them from a list saved with them). Reset clears a card's value and
   label, text the field could not read included, and is an undo step when there
   was something to clear.
-- `useLinkedCardHighlight` links control cards to preview cards on click.
+- `useLinkedCardHighlight` lights the preview card of the control card in use,
+  pressed or tabbed into.
 
 ## Guider tool
 

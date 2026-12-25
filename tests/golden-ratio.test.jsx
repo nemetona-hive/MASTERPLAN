@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { describe, expect, it } from "vitest";
-import { render, fireEvent, screen } from "@testing-library/react";
+import { act, render, fireEvent, screen } from "@testing-library/react";
 import { React } from "../src/react-globals.js";
 import { SheetGoldenRatio } from "../src/components/GoldenRatio.jsx";
 import { docUndoState, registerDocHistory } from "../src/utils/doc-undo.js";
@@ -149,5 +149,14 @@ describe("the golden ratio page", () => {
     setValue("a", "-5");
     expect(valueField("a").value).toBe("-5");
     expect([...document.querySelectorAll(".input-error, [id$=-error]")].map(e => e.textContent)).toEqual(["Enter a number of 1 or more."]);
+  });
+
+  it("lights the result of the card in use, by pointer or by keyboard", () => {
+    render(<Page />);
+    const lit = () => ["a", "b"].map(id => cardFor(id).classList.contains("linked-preview-active"));
+    fireEvent.pointerDown(valueField("a"));
+    expect(lit()).toEqual([true, false]);
+    act(() => valueField("b").focus());
+    expect(lit()).toEqual([false, true]);
   });
 });
