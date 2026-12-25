@@ -14,7 +14,6 @@ const validDimension = (value, min, max) => {
   const parsed = parseMeasurement(value);
   return Number.isFinite(parsed) && parsed >= min && parsed <= max;
 };
-const dimensionsMatch = (actual, expected) => parseMeasurement(actual) === parseMeasurement(expected);
 
 /* The page's two preset libraries, on the shared preset system
    (PresetLibrary.jsx) that Concrete and Gypsum use: materials (the stock) and
@@ -78,16 +77,6 @@ export function SheetSurfaceLayout({ sh, setSh, panelOpen, setPanelOpen }) {
   const [largeId, setLargeId] = React.useState(null);
   if (largeId && !readiness.ready) setLargeId(null);
 
-  // Selection describes the values, not focus timing. A dropdown applies both
-  // dimensions while its input still owns focus; that input can later blur and
-  // commit the same value from an older render. Derive invalidation from the
-  // resulting pair so that no-op commits preserve the title and real edits do not.
-  const keepWhileMatching = (active, setActive, list, width, length) => () => {
-    if (active === null) return;
-    const preset = list[active];
-    if (!preset || !dimensionsMatch(width, preset.width) || !dimensionsMatch(length, preset.length)) setActive(null);
-  };
-
   /*
    * The cut list currently staged for printing.
    *
@@ -130,20 +119,13 @@ export function SheetSurfaceLayout({ sh, setSh, panelOpen, setPanelOpen }) {
   /* Applying a preset is an undo step: it overwrites two dimensions you may
      have typed. */
   const material = usePresetLibrary(MATERIAL_LIBRARY, {
-    active: activeMaterial, setActive: setActiveMaterial,
+    active: activeMaterial, setActive: setActiveMaterial, values: { width: sh.PLa, length: sh.PPi },
     onApply: v => { markStep("Apply preset"); setSh(s => ({ ...s, PLa: v.width, PPi: v.length })); }
   });
   const surface = usePresetLibrary(SURFACE_LIBRARY, {
-    active: activeSurface, setActive: setActiveSurface,
+    active: activeSurface, setActive: setActiveSurface, values: { width: sh.W, length: sh.H },
     onApply: v => { markStep("Apply input preset"); setSh(s => ({ ...s, W: v.width, H: v.length })); }
   });
-  /* eslint-disable react-hooks/exhaustive-deps */
-  React.useEffect(keepWhileMatching(activeMaterial, setActiveMaterial, material.presets, sh.PLa, sh.PPi),
-    [activeMaterial, material.presets, sh.PLa, sh.PPi]);
-  React.useEffect(keepWhileMatching(activeSurface, setActiveSurface, surface.presets, sh.W, sh.H),
-    [activeSurface, surface.presets, sh.W, sh.H]);
-  /* eslint-enable react-hooks/exhaustive-deps */
-
   // A field that commits what it already holds (a click in and out) is not an
   // edit: the same document back means no recompute and the staged sheet stays.
   const setField = key => value => setSh(s => s[key] === value ? s : { ...s, [key]: value });

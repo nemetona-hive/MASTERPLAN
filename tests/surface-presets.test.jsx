@@ -36,6 +36,11 @@ describe("pattern layout presets", () => {
     const alert = screen.getByRole("alert");
     expect(alert.previousElementSibling).toBe(material());
     expect(alert.closest("#data-control")).toBeTruthy();
+    // Typing the size instead answers it.
+    const width = document.getElementById("input-PLa");
+    fireEvent.change(width, { target: { value: "600" } });
+    fireEvent.blur(width);
+    expect(screen.queryByText(/between 100 and 8000 mm/)).toBeNull();
   });
 
   it("keeps an edited preset list with the page's values", () => {

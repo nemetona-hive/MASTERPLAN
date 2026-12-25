@@ -34,9 +34,10 @@ export const libraryFields = lib => lib.columns.map(([field]) => field);
 const blank = lib => ({ name: "", ...Object.fromEntries(libraryFields(lib).map(field => [field, ""])) });
 const canManage = () => typeof canSaveStaticDefaults !== "undefined" && canSaveStaticDefaults();
 
-/** Whether `values` (a job's fields) are still those of the preset at `idx`. */
-export const presetApplied = (lib, presets, idx, values) => Boolean(presets[idx]) && (!values ||
-  libraryFields(lib).every(field => parseMeasurement(presets[idx][field]) === parseMeasurement(values[field])));
+/** Whether `values` (a job's fields) are still those of the preset at `idx`.
+    A field the page does not hold (Axial Alignment has no length) is not asked. */
+export const presetApplied = (lib, presets, idx, values) => Boolean(presets[idx]) &&
+  libraryFields(lib).every(field => !Object.hasOwn(values, field) || parseMeasurement(presets[idx][field]) === parseMeasurement(values[field]));
 
 /**
  * One library's presets and which is applied. `onApply(values)` receives the
@@ -62,6 +63,9 @@ export function usePresetLibrary(lib, { onApply, active: chosen, setActive, valu
   const [managing, setManaging] = React.useState(false);
   const fields = libraryFields(lib);
   const active = presetApplied(lib, presets, chosen, values) ? chosen : null;
+  // A refusal has been answered once a field it was about is changed.
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  React.useEffect(() => setError(""), fields.map(field => values[field]));
 
   const apply = (preset, idx) => {
     const values = Object.fromEntries(fields.map(field => [field, parseMeasurement(preset[field])]));
@@ -105,9 +109,8 @@ export function usePresetLibrary(lib, { onApply, active: chosen, setActive, valu
     update: (idx, field, value) => setPresets(list => list.map((p, i) => (i === idx ? { ...p, [field]: value } : p))),
     add: () => setPresets(list => [...list, blank(lib)]),
     save,
-    /** A hand edit means the values are no longer the preset's, and a refusal
-        has been answered. */
-    edited: () => { setActive(null); setError(""); },
+    /** A hand edit means the values are no longer the preset's. */
+    edited: () => setActive(null),
     dismiss: () => setError("")
   };
 }

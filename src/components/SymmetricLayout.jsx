@@ -38,15 +38,6 @@ export const AXIAL_AREA_LIBRARY = widthLibrary({
   defaults: () => (typeof DEFAULT_SURFACE_PRESETS !== "undefined" ? DEFAULT_SURFACE_PRESETS : [])
 });
 
-/* An applied preset stays named while its field still holds its width. A
-   blur re-commits the value unchanged, so clearing on every commit lost the
-   name the moment the field was left. */
-const keepWhileMatching = (active, setActive, list, width) => () => {
-  if (active === null) return;
-  const preset = list[active];
-  if (!preset || parseMeasurement(preset.width) !== parseMeasurement(width)) setActive(null);
-};
-
 export function SheetSymmetricLayout({ sym, setSym }) {
   const [hoveredType, setHoveredType] = React.useState(null);
   const roomComplete = validDimension(sym.roomWidth, 100, 50000);
@@ -66,19 +57,13 @@ export function SheetSymmetricLayout({ sym, setSym }) {
   });
 
   const product = usePresetLibrary(AXIAL_PRODUCT_LIBRARY, {
-    active: activeProduct, setActive: setActiveProduct,
+    active: activeProduct, setActive: setActiveProduct, values: { width: sym.panelWidth },
     onApply: v => { markStep("Apply preset"); setSym(s => ({ ...s, panelWidth: v.width })); }
   });
   const area = usePresetLibrary(AXIAL_AREA_LIBRARY, {
-    active: activeArea, setActive: setActiveArea,
+    active: activeArea, setActive: setActiveArea, values: { width: sym.roomWidth },
     onApply: v => { markStep("Apply input preset width"); setSym(s => ({ ...s, roomWidth: v.width })); }
   });
-  /* eslint-disable react-hooks/exhaustive-deps */
-  React.useEffect(keepWhileMatching(activeProduct, setActiveProduct, product.presets, sym.panelWidth),
-    [activeProduct, product.presets, sym.panelWidth]);
-  React.useEffect(keepWhileMatching(activeArea, setActiveArea, area.presets, sym.roomWidth),
-    [activeArea, area.presets, sym.roomWidth]);
-  /* eslint-enable react-hooks/exhaustive-deps */
   // NumInput has parsed and clamped it; a field left as it was is not an edit.
   const setField = key => value => setSym(s => (s[key] === value ? s : { ...s, [key]: value }));
   const presetError = product.error || area.error;
