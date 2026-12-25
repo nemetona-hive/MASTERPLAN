@@ -191,4 +191,14 @@ describe("the concrete page", () => {
       expect(print).toHaveBeenCalled();
     });
   });
+
+  it("does not count a click into a field and out as work", () => {
+    const drafts = new DraftStore();
+    render(<SessionDraftContext.Provider value={drafts}><SheetConcrete /></SessionDraftContext.Provider>);
+    fireEvent.focus(field("input-slf-area"));
+    fireEvent.blur(field("input-slf-area"));
+    expect(drafts.hasEdits(() => true)).toBe(false);
+    type("input-slf-area", 20);
+    expect(drafts.hasEdits(() => true)).toBe(true);
+  });
 });

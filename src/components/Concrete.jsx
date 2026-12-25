@@ -21,10 +21,7 @@ export const CONCRETE_LIBRARY = {
   saveKey: "concretePresets",
   draftKey: "Concrete.jsx:presets",
   idBase: "preset",
-  defaults: () => (typeof DEFAULT_CONCRETE_PRESETS !== "undefined" ? DEFAULT_CONCRETE_PRESETS : [
-    { name: "weber S-100", rate: 2, bagKg: 25, bagPrice: 4 },
-    { name: "weberfloor 200 RAPID", rate: 1.7, bagKg: 20, bagPrice: 15 }
-  ]),
+  defaults: () => DEFAULT_CONCRETE_PRESETS,
   columns: [
     ["rate", "kg/m²·mm", "Consumption"],
     ["bagKg", "Bag kg", "Bag weight"],
@@ -68,7 +65,9 @@ export function SheetConcrete() {
   const [storedJob, setJob] = useSessionState(KEY("job"), () => legacyJob(drafts) || blankJob());
   React.useEffect(() => { if (drafts) for (const name of LEGACY) drafts.delete(KEY(name)); }, [drafts]);
   const job = { ...blankJob(), ...(storedJob && typeof storedJob === "object" ? storedJob : {}) };
-  const set = name => value => setJob(current => ({ ...current, [name]: value }));
+  // A field left as it was is not an edit: same job, so a staged sheet stays
+  // and the page is not counted as having work in it.
+  const set = name => value => setJob(current => (current?.[name] === value ? current : { ...current, [name]: value }));
   const { areaMode, thickMode } = job;
 
   const [resetArmed, armReset, disarmReset] = useTimedState(false, 4000);
