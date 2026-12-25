@@ -115,6 +115,22 @@ describe("the autosaver", () => {
     await saver.flush();
     expect(statuses).toEqual(["disk full", null]);
   });
+
+  it("tries again by itself once the server is back, but not after a refusal", async () => {
+    vi.useFakeTimers();
+    const tries = async status => {
+      let n = 0;
+      const saver = createAutosaver({ read: () => ({ v: 1 }), delay: 1,
+        save: async () => { if (++n === 1) throw Object.assign(new Error("no"), { status }); } });
+      saver.schedule();
+      await vi.advanceTimersByTimeAsync(20000);
+      saver.stop();
+      return n;
+    };
+    expect(await tries(undefined)).toBe(2);   // no answer at all
+    expect(await tries(500)).toBe(2);
+    expect(await tries(404)).toBe(1);
+  });
 });
 
 describe("local mode", () => {

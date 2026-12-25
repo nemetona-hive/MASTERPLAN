@@ -79,6 +79,12 @@ function fakeServer(files = {}, { stale = false } = {}) {
   });
   return { store, calls };
 }
+/* The same server, answering `method` with `status` from now on. */
+function failing(method, status) {
+  const ok = globalThis.fetch;
+  vi.stubGlobal("fetch", async (url, init = {}) => ((init.method || "GET") === method && !/projects$/.test(url)
+    ? { ok: false, status, json: async () => ({ error: "disk full" }) } : ok(url, init)));
+}
 
 function Harness({ drafts, onApi }) {
   const api = useProjects({ drafts, appState: {}, applyAppState: () => {} });
@@ -193,6 +199,48 @@ describe("a page's projects", () => {
     act(() => { drafts.set("Gypsum.jsx:rooms", ["start"]); drafts.set("Gypsum.jsx:rooms", ["after"]); });
     await act(() => vi.advanceTimersByTimeAsync(1000));
     expect(server.calls.filter(c => c.method === "PUT")).toHaveLength(puts);
+  });
+
+  it("keeps what is on screen when the open project cannot be saved", async () => {
+    const files = () => Object.fromEntries(["kitchen", "hall"].map(id => [id,
+      { id, name: id, page: "gypsum", drafts: { "Gypsum.jsx:rooms": [id] }, app: {} }]));
+    for (const leave of [p => p.close(), p => p.open("hall"), p => p.create("New")]) {
+      fakeServer(files());
+      const drafts = new DraftStore();
+      const api = mount(drafts);
+      await waitFor(() => expect(api.current.available).toBe(true));
+      await act(() => api.current.forPage("gypsum").open("kitchen"));
+      act(() => { drafts.set("Gypsum.jsx:rooms", ["edited"]); });
+      failing("PUT", 500);
+      await act(() => expect(leave(api.current.forPage("gypsum"))).rejects.toThrow("disk full"));
+      expect(drafts.get("Gypsum.jsx:rooms")).toEqual(["edited"]);
+      expect(api.current.forPage("gypsum").project.name).toBe("kitchen");
+    }
+  });
+
+  it("lets go of a project whose file is gone", async () => {
+    fakeServer({ kitchen: { id: "kitchen", name: "Kitchen", page: "gypsum", drafts: {}, app: {} } });
+    const drafts = new DraftStore();
+    const api = mount(drafts);
+    await waitFor(() => expect(api.current.available).toBe(true));
+    await act(() => api.current.forPage("gypsum").open("kitchen"));
+    act(() => { drafts.set("Gypsum.jsx:rooms", ["edited"]); });
+    failing("PUT", 404);
+    await act(() => api.current.forPage("gypsum").close());
+    expect(api.current.forPage("gypsum").project).toBe(null);
+  });
+
+  it("forgets the last project only when its file is gone, not when a read is cut off", async () => {
+    const key = "masterplan.project.gypsum";
+    for (const [status, kept] of [[500, "kitchen"], [404, null]]) {
+      fakeServer({ kitchen: { id: "kitchen", name: "Kitchen", page: "gypsum", drafts: {}, app: {} } });
+      failing("GET", status);
+      localStorage.setItem(key, "kitchen");
+      const api = mount(new DraftStore());
+      await waitFor(() => expect(api.current.available).toBe(true));
+      await act(async () => { await new Promise(r => setTimeout(r, 20)); });
+      expect(localStorage.getItem(key)).toBe(kept);
+    }
   });
 
   it("clears the page when the open project is deleted", async () => {

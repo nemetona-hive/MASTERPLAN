@@ -4624,6 +4624,7 @@ input[type="range"]:focus-visible {
 	gap: var(--sp-2);
 	flex-wrap: wrap;
 	color: var(--text);
+	overflow-wrap: anywhere;
 }
 .project-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--sp-1); }
 .project-row {

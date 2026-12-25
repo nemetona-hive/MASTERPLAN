@@ -69,6 +69,15 @@ export function useProjects({ drafts, appState, applyAppState, appDefaults = {} 
   };
   React.useEffect(() => () => { for (const saver of Object.values(savers.current)) saver.stop(); }, []);
 
+  /* Save now, or say why not. Opening, closing and creating all replace what
+     is on screen, so none may go on past a save that failed. A project whose
+     file is gone (404) has nowhere to be saved: that one may be left. */
+  const flush = async page => {
+    let failed = null;
+    await saverFor(page).flush({ onError: err => { failed = err; } });
+    if (failed && failed.status !== 404) throw failed;
+  };
+
   const refresh = React.useCallback(async () => {
     try { setProjects(await listProjects()); } catch { /* the dialog says so on its next action */ }
   }, []);
@@ -128,7 +137,10 @@ export function useProjects({ drafts, appState, applyAppState, appDefaults = {} 
       for (const page of Object.keys(PROJECT_PAGES)) {
         const last = lastProject(page);
         if (last && list.some(p => p.id === last && p.page === page && !p.unreadable)) {
-          try { await load(page, last); } catch { rememberProject(page, null); }
+          /* Forgotten only when its file is gone or unreadable. A read cut
+             off (a second reload, a restarting server) says nothing about it. */
+          try { await load(page, last); }
+          catch (err) { if (err.status === 404 || err.status === 422) rememberProject(page, null); }
         }
       }
     });
@@ -202,7 +214,7 @@ export function useProjects({ drafts, appState, applyAppState, appDefaults = {} 
     /* A new project starts blank (`clearPage`). The open project is saved
        first. */
     async create(name) {
-      await saverFor(page).flush();
+      await flush(page);
       const blank = { page, drafts: {}, app: pageApp(appDefaults, page) };
       const doc = await createProject({ name, ...blank });
       clearPage(page);
@@ -213,7 +225,7 @@ export function useProjects({ drafts, appState, applyAppState, appDefaults = {} 
       await refresh();
     },
     async open(id) {
-      await saverFor(page).flush();
+      await flush(page);
       await load(page, id);
       await refresh();
     },
@@ -221,7 +233,7 @@ export function useProjects({ drafts, appState, applyAppState, appDefaults = {} 
        project open would: blank, at the defaults, remounted. Leaving the
        closed project's values on screen read as if it were still open. */
     async close() {
-      await saverFor(page).flush();
+      await flush(page);
       setOpenProject(page, null);
       clearPage(page);
       setError(page, null);

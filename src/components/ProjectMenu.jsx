@@ -191,7 +191,7 @@ function ProjectMenu({ variant, pageTitle, projects, project, saveError, onCreat
               </ul>
             )}
 
-            {error && <p role="alert" className="input-error">{error}</p>}
+            {error && error !== saveError && <p role="alert" className="input-error">{error}</p>}
           </Stack>
         </Modal>,
         document.body

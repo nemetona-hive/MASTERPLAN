@@ -15,6 +15,7 @@
 
 const TIMEOUT_MS = 10_000;
 export const AUTOSAVE_DELAY_MS = 800;
+export const AUTOSAVE_RETRY_MS = 5000;
 
 async function call(method, path = "", body) {
   const controller = typeof AbortController === "function" ? new AbortController() : null;
@@ -93,6 +94,9 @@ export function takeLegacyLastProject() {
  *   disk.
  * - A body identical to the last one saved is not sent. Opening a project
  *   remounts every page, and each writes back what it just read.
+ * - A save the server could not take (not running, or failing itself) is tried
+ *   again every few seconds, so a restart needs no further edit to be caught
+ *   up with. One it refused (4xx) would only be refused again.
  * - `flush()` saves now and resolves when done: used before opening another
  *   project or closing this one, so nothing typed in the last 800 ms is lost.
  *
@@ -122,6 +126,7 @@ export function createAutosaver({ save, read, onStatus = () => {}, delay = AUTOS
       } catch (err) {
         onStatus(err);
         watcher?.(err);
+        if (!stopped && !timer && !(err.status < 500)) timer = setTimeout(run, AUTOSAVE_RETRY_MS);
       } finally {
         inFlight = null;
       }

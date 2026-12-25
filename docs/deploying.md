@@ -234,7 +234,12 @@ holding with `keepalive`, and nothing for a project with no unsaved change:
 a project's saved time is its last **edit**, not its last visit (the user's
 call, 2026-11-10). Sending every open project on every reload moved that time,
 and the dialog's most-recent-first order with it, with nothing changed
-(`unsaved()` on the autosaver). A failed save turns the section's project name to `--danger`
+(`unsaved()` on the autosaver). A save that got no answer, or a 5xx, is tried again every 5 seconds, so a
+restarted server catches up without another edit. Closing, opening another and
+creating all replace the screen, so each stops with the reason when that
+project cannot be saved first (except a 404: its file is gone). The last open
+project is forgotten only when its file is gone or unreadable, not when a read
+is cut off by a second reload. A failed save turns the section's project name to `--danger`
 with the reason under it and in the dialog; a successful one shows
 nothing (no "Saved" tag, per the quiet-UI preference).
 
