@@ -92,6 +92,10 @@ export function PipeWrapCalculator() {
   const [adjOpen, setAdjOpen] = React.useState(false);
   const [resetArmed, armReset, disarmReset] = useTimedState(false, 4000);
 
+  /* Counted into the fields' keys: a reset must also clear an entry a field
+     could not read, which it reported as "" and so never saw change. */
+  const [resets, setResets] = React.useState(0);
+
   const wrap = buildPipeWrap({ pipeDiam, matThick, overlap, gap });
   const { ready, pipe: d, thickness: t, overlap: o, gap: g, outer, base, total } = wrap;
   const dash = "—";
@@ -102,6 +106,7 @@ export function PipeWrapCalculator() {
     if (!resetArmed) { armReset(true); return; }
     disarmReset();
     setPipeDiam(""); setMatThick(""); setOverlap(""); setGap("");
+    setResets(n => n + 1);
   };
 
   /* Collapsed, the section still says what it is adding and taking off: an
@@ -116,7 +121,7 @@ export function PipeWrapCalculator() {
           <Stack className="calc-main-stack" gap={4}>
             <ProjectSection variant="section" />
             {/* ── Inputs ── */}
-            <div className="section unboxed">
+            <div key={resets} className="section unboxed">
               <div className="section-head">
                 <span>Dimensions</span>
               </div>
@@ -179,7 +184,7 @@ export function PipeWrapCalculator() {
             {/* ── adjustments ── */}
             <Section open={adjOpen} setOpen={setAdjOpen}
               title={<>Adjustments{!adjOpen && adjustments && <span className="pw-adj-summary"> {adjustments}</span>}</>}>
-              <Stack className="section-pad" gap={3}>
+              <Stack key={resets} className="section-pad" gap={3}>
 
                 {/* overlap */}
                 <Stack direction="row" gap={3} className="pw-adj-row">

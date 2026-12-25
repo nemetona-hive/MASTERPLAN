@@ -79,10 +79,14 @@ export function SheetConcrete() {
   /* Reset arms on the first click and fires on the second, and disarms itself
      after a while, so a click thought better of expires on its own. It clears
      every typed field and keeps the two switches where they are. */
+  /* Counted into the fields' keys: a reset must also clear an entry a field
+     could not read, which it reported as "" and so never saw change. */
+  const [resets, setResets] = React.useState(0);
   const handleReset = () => {
     if (!resetArmed) { armReset(true); return; }
     disarmReset();
     setJob(current => ({ ...blankJob(), areaMode: current.areaMode, thickMode: current.thickMode }));
+    setResets(n => n + 1);
     library.edited();
   };
 
@@ -135,7 +139,7 @@ export function SheetConcrete() {
           <Stack className="calc-main-stack" gap={4}>
             <ProjectSection variant="section" />
             {/* ── Area & Thickness ── */}
-            <div className="section unboxed">
+            <div key={`area-${resets}`} className="section unboxed">
               <div className="section-head">
                 <span>Area & Thickness</span>
               </div>
@@ -191,7 +195,7 @@ export function SheetConcrete() {
             </div>
 
             {/* ── Consumption & packaging ── */}
-            <div className="section unboxed">
+            <div key={`product-${resets}`} className="section unboxed">
               <div className="section-head">
                 <span>Consumption & Packaging</span>
               </div>

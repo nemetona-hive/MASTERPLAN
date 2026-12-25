@@ -82,7 +82,7 @@ const presetName = ({ lib, presets }, r) => (presetApplied(lib, presets, r[lib.a
 
 /* The job's rooms and walls. The list shows once there is a second entry;
    until then the card is the name and the ways to add one. */
-function RoomsPanel({ rooms, entries, room, roomIndex, onSelect, onRename, onAdd, onDuplicate, onMove, onDelete, deleteArmed, disarmDelete, waste, onWaste, fold }) {
+function RoomsPanel({ rooms, entries, room, roomIndex, onSelect, onRename, onAdd, onDuplicate, onMove, onDelete, deleteArmed, disarmDelete, waste, onWaste, wasteKey, fold }) {
   const name = entries[roomIndex].name;
   return (
     <ControlPanel id="control-gyp-rooms" title="Rooms" className="form-section-card" {...fold("control-gyp-rooms")}>
@@ -129,7 +129,7 @@ function RoomsPanel({ rooms, entries, room, roomIndex, onSelect, onRename, onAdd
           )}
         </div>
         {/* The job's, not the room's: one figure added to every room. */}
-        <NumInput id="input-gyp-waste" label={rooms.length > 1 ? "Waste, all rooms (%)" : "Waste (%)"}
+        <NumInput key={wasteKey} id="input-gyp-waste" label={rooms.length > 1 ? "Waste, all rooms (%)" : "Waste (%)"}
           value={waste} min={0} max={100} onChange={onWaste} />
       </Stack>
     </ControlPanel>
@@ -486,10 +486,14 @@ export function SheetGypsum({ projectName = "" }) {
 
   /* Reset clears the room on screen, never the others: with a list, wiping
      every room behind one button would be the one irreversible thing here. */
+  /* Counted into the fields' keys: a reset must also clear an entry a field
+     could not read, which it reported as "" and so never saw change. */
+  const [resets, setResets] = React.useState(0);
   const handleReset = () => {
     if (!resetArmed) { armReset(true); return; }
     disarmReset();
     markStep("Reset");
+    setResets(n => n + 1);
     updateRoom(room.id, r => ({ ...newRoom(r.id, r.mode), name: r.name }));
     libraries.forEach(lib => lib.dismiss());
     /* Waste is the job's: only the reset of a job of one room is global. */
@@ -602,12 +606,12 @@ export function SheetGypsum({ projectName = "" }) {
         <RoomsPanel rooms={rooms} entries={entries} room={room} roomIndex={roomIndex}
           onSelect={selectRoom} onRename={name => updateRoom(room.id, () => ({ name }))}
           onAdd={addRoom} onDuplicate={duplicateRoom} onMove={moveRoom} onDelete={deleteRoom}
-          deleteArmed={deleteArmed} disarmDelete={disarmDelete} waste={waste} onWaste={setWaste} fold={fold} />
+          deleteArmed={deleteArmed} disarmDelete={disarmDelete} waste={waste} onWaste={setWaste} wasteKey={resets} fold={fold} />
 
         {/* Keyed by the room, so switching remounts the fields: each reads the
             new room's values, and field undo cannot carry one room's typing
             into another. */}
-        <React.Fragment key={room.id}>
+        <React.Fragment key={`${room.id}-${resets}`}>
         <ControlPanel id="control-gyp-surface" title="Surface" className="form-section-card" {...fold("control-gyp-surface")}>
           <Stack gap={3} className="ctrl-list">
             <SegGroup label="What to board" value={mode} onChange={stepped("Room or wall", setMode)}

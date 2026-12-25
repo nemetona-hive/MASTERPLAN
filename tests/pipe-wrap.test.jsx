@@ -259,4 +259,17 @@ describe("the pipe wrap calculator", () => {
       window.matchMedia = matchMedia;
     }
   });
+
+  it("clears an entry it could not read, and its message, on reset", () => {
+    render(<PipeWrapCalculator />);
+    set("input-pipeDiam", "1.2.3");
+    fireEvent.click(screen.getByText("Adjustments"));
+    set("input-overlap-val", "1.2.3");
+    expect(screen.getAllByText("Enter a valid decimal number.")).toHaveLength(2);
+    fireEvent.click(screen.getByText("Global Reset"));
+    fireEvent.click(screen.getByText("Confirm reset?"));
+    expect(document.getElementById("input-pipeDiam").value).toBe("");
+    expect(document.getElementById("input-overlap-val").value).toBe("");
+    expect(screen.queryByText("Enter a valid decimal number.")).toBeNull();
+  });
 });

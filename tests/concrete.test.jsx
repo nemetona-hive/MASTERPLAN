@@ -223,4 +223,14 @@ describe("the concrete page", () => {
     click("Dimensions");
     expect(row("Calculated area")).toBe("—");
   });
+
+  it("clears an entry it could not read, and its message, on reset", () => {
+    render(<SheetConcrete />);
+    type("input-slf-rate", "1.2.3");
+    expect(screen.getByText("Enter a valid decimal number.")).toBeTruthy();
+    click("Global Reset");
+    click("Confirm reset?");
+    expect(field("input-slf-rate").value).toBe("");
+    expect(screen.queryByText("Enter a valid decimal number.")).toBeNull();
+  });
 });

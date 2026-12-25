@@ -577,7 +577,10 @@ text or numbers alike, and the page stores numbers only (the sliders included).
   are named by the labels beside them. The slider's flex basis is the width it
   needs to be usable: where the field leaves less, as on most phones, it takes
   a line of its own.
-- **Global Reset** asks first and clears all four fields, as on Concrete.
+- **Global Reset** asks first and clears all four fields, as on Concrete. It
+  also remounts them (`resets` in their keys, on Concrete and Gypsum too): a
+  field that could not read its entry reports "", so clearing the value alone
+  changes nothing and left the text and its message behind.
 - Colours and type are classes (`.pw-diag-*` in `92-pipe-wrap.css`), not
   inline styles.
 

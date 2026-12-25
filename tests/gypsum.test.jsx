@@ -364,4 +364,14 @@ describe("the gypsum page", () => {
     type("input-gyp-screwRate", 20);
     expect(row("Screws")).toBe("728");
   });
+
+  it("clears an entry it could not read, and its message, on reset", () => {
+    render(<SheetGypsum />);
+    type("input-gyp-lenMm", "1.2.3");
+    expect(screen.getByText("Enter a valid decimal number.")).toBeTruthy();
+    fireEvent.click(screen.getByText("Global Reset"));
+    fireEvent.click(screen.getByText("Confirm reset?"));
+    expect(document.getElementById("input-gyp-lenMm").value).toBe("");
+    expect(screen.queryByText("Enter a valid decimal number.")).toBeNull();
+  });
 });
