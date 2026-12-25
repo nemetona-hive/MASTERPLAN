@@ -190,6 +190,13 @@ try {
   await page.context().setOffline(false);
   const phone = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
   const touchPage = await phone.newPage();
+  await touchPage.goto(`${base}/`);
+  await touchPage.locator(".home-card").first().waitFor();
+  const cards = await touchPage.evaluate(() => [...document.querySelectorAll(".home-card")].map(card => {
+    const icon = card.querySelector(".home-card-icon").getBoundingClientRect(), title = card.querySelector(".home-card-title").getBoundingClientRect();
+    return { seen: card.getBoundingClientRect().bottom <= innerHeight, beside: icon.right <= title.left && icon.top < title.bottom && title.top < icon.bottom };
+  }));
+  check(cards.every(c => c.seen && c.beside), `Every Home card fits a phone, its icon beside its title: ${JSON.stringify(cards)}`);
   await touchPage.goto(`${base}/#concrete`);
   check(await touchPage.locator(".result-card-value").first().innerText() === "—", "An empty Concrete form shows a dash in the phone's result bar, not 0 bags");
   /* The icon is 22px; what answers a tap has to be a finger wide. */
