@@ -12,17 +12,6 @@ const symEdge = (total, step) => {
   };
 };
 
-const mkRowHeights = (H, PP, useSymmetry) => {
-  if (PP <= 0) return [H];
-  if (useSymmetry) {
-	const { edgeWidth, finalFullCount } = symEdge(H, PP);
-	return [edgeWidth, ...Array(Math.max(0, finalFullCount)).fill(PP), edgeWidth];
-  }
-  const count = Math.ceil(H / PP);
-  if (count <= 0 || !isFinite(count)) return [H];
-  return [...Array(count - 1).fill(PP), H - (count - 1) * PP];
-};
-
 function getSourceId(index) {
   let id = "";
   let i = index;
@@ -33,10 +22,9 @@ function getSourceId(index) {
   return id;
 }
 
-// Safety cap: prevent runaway loops with extreme values. Shared by both
-// simulators and by the compute* wrappers, so the UI can tell "capped" apart
-// from "legitimately empty" instead of silently rendering a valid 0-panel
-// layout.
+// Safety cap: prevent runaway loops with extreme values. The compute*
+// wrappers check it before laying anything, so the UI can tell "capped" apart
+// from "legitimately empty".
 const MAX_SIM_STEPS = 2000;
 const MAX_LAYOUT_SEGMENTS = 5000;
 const exceedsSimCap = (span, step) => !Number.isFinite(span) || !Number.isFinite(step) || !(step > 0) || span / step > MAX_SIM_STEPS;
@@ -46,8 +34,7 @@ const exceedsLayoutBudget = (width, height, length, pitch) =>
   (Math.ceil(width / length) + 2) * (Math.ceil(height / pitch) + 2) > MAX_LAYOUT_SEGMENTS;
 
 /* One row of a straight, shifted or stepped layout, as the pieces laid
-   along it. Both simulators build their rows here, with and without joints,
-   so the carry chain and the minimum piece rule cannot differ between them.
+   along it, with or without joints.
 
    A row opens on what is left of the previous row's last panel (`carry`),
    less the row's pattern offset `off`; once the offset eats the carry, the
@@ -125,13 +112,11 @@ function layStandardRow(W, PL, gap, off, carry, minJ) {
 
 /* Rows of a straight (sys 1), shifted (2) or stepped (3) layout. `rowDefs`
    are { h, jointAfter }; `gap` is the joint between pieces along a row. */
-function layStandardRows(W, rowDefs, PL, offset, minJ, sys, gap, startOff, mirror, resetCarry = false) {
-  const startCarry = startOff > 0 ? Math.min(startOff, PL) : 0;
+function layStandardRows(W, rowDefs, PL, offset, minJ, sys, gap, startOff, mirror) {
   let cutIndex = 0;
-  const startSource = startCarry > 0 ? getSourceId(cutIndex++) : null;
-  let carry = startCarry, carrySource = startSource;
+  let carry = startOff > 0 ? Math.min(startOff, PL) : 0;
+  let carrySource = carry > 0 ? getSourceId(cutIndex++) : null;
   return rowDefs.map((rowDef, i) => {
-    if (resetCarry) { carry = startCarry; carrySource = startSource; }
     const off = sys === 1 ? 0 : sys === 2 ? (i % 2 === 1 ? offset * PL : 0) : (i % 3) * (PL / 3);
     const { pieces, leftover } = layStandardRow(W, PL, gap, off, carry, minJ);
     const segs = [];
@@ -156,94 +141,43 @@ function layStandardRows(W, rowDefs, PL, offset, minJ, sys, gap, startOff, mirro
   });
 }
 
-const simulate = (W, H, PP, PL, offset, minJ, sys, useSymmetry = false, startOff = 0, mirror = false) => {
-  if (W <= 0 || H <= 0 || PP <= 0 || PL <= 0) return [];
-  if (exceedsLayoutBudget(W, H, PL, PP)) return [];
-  const rowDefs = mkRowHeights(H, PP, useSymmetry).map(h => ({ h }));
-  return layStandardRows(W, rowDefs, PL, offset, minJ, sys, 0, startOff, mirror, useSymmetry)
-    .map(({ segs, h }) => ({ segs, h }));
-};
-
-function simulateS4(W, H, PP, PLong, minJ, useSymmetry, mirror = false) {
-  if (W <= 0 || H <= 0 || PP <= 0 || PLong <= 0) return [];
-  if (exceedsLayoutBudget(W, H, PLong, PP)) return [];
-  const heights = mkRowHeights(H, PP, useSymmetry);
-  const rows = [];
-
-  const fullCount = Math.floor(W / PLong);
-  const shortPiece = W - fullCount * PLong; // 0 means no short piece needed
-
-  for (let i = 0; i < heights.length; i++) {
-    const h = heights[i];
-    const segs = [];
-    let x = 0, pid = 0;
-    const startsWithShort = (i % 2 === 1) && shortPiece > 0;
-
-    if (startsWithShort) {
-      segs.push({ x, w: shortPiece, type: "cut", long: false });
-      x += shortPiece;
-    }
-
-    while (x + PLong <= W) {
-      segs.push({ x, w: PLong, type: "full", pid, long: true });
-      x += PLong;
-      pid++;
-    }
-
-    // For even rows, short piece goes at the end
-    if (!startsWithShort && shortPiece > 0 && x < W) {
-      const rem = W - x;
-      segs.push({ x, w: rem, type: "cut", long: false });
-    }
-
-    if (mirror) {
-      segs.forEach(s => { s.x = W - s.x - s.w; });
-      segs.reverse();
-    }
-    rows.push({ segs, h });
-  }
-  return rows;
+/* How a long-short row divides: `count` whole long pieces and the one short
+   piece that fills what is left, each `gap` apart. A space no wider than the
+   gap takes no piece (`short` 0). Worked out once, so the drawing, the summary
+   and the cut list state the same short piece. */
+function longShortRow(W, PLong, gap) {
+  const count = Math.floor((W + gap) / (PLong + gap) + MIN_PIECE_EPS);
+  const short = W - count * (PLong + gap);
+  return { count, short: short > MIN_PIECE_EPS ? short : 0 };
 }
 
-function simulateS4Jointed(W, rowDefs, PLong, horizontalGap, mirror = false) {
-  const baseShort = W - Math.floor(W / PLong) * PLong;
+/* Rows of a long-short layout: the short piece closes even rows and opens odd
+   ones. */
+function layLongShortRows(W, rowDefs, PLong, gap, mirror) {
+  const { count, short } = longShortRow(W, PLong, gap);
+  const long = Array(count).fill(PLong);
   return rowDefs.map((rowDef, i) => {
+    const widths = !short ? long : i % 2 === 1 ? [short, ...long] : [...long, short];
     const segs = [];
     let x = 0;
-    let first = true;
-    const startsWithShort = i % 2 === 1 && baseShort > 0;
-    while (x < W - 1e-7) {
-      const preferred = first && startsWithShort ? baseShort : PLong;
-      const width = Math.min(preferred, W - x);
-      const long = width >= PLong - 1e-7;
-      segs.push({ x, w: width, type: long ? "full" : "cut", long });
-      x += width;
-      first = false;
-      if (W - x <= horizontalGap + 1e-7) break;
-      if (horizontalGap > 0) {
-        segs.push({ x, w: horizontalGap, type: "joint" });
-        x += horizontalGap;
+    widths.forEach((w, index) => {
+      if (index > 0 && gap > 0) {
+        segs.push({ x, w: gap, type: "joint" });
+        x += gap;
       }
-    }
+      segs.push({ x, w, type: w === PLong ? "full" : "cut", long: w === PLong });
+      x += w;
+    });
     if (mirror) {
       segs.forEach(s => { s.x = W - s.x - s.w; });
       segs.reverse();
     }
-    return { segs, h: rowDef.h, jointAfter: rowDef.jointAfter };
+    return { segs, ...rowDef };
   });
 }
 
-// Single helper replaces the old per-type nPanels/nCut/nGap/nOffcut wrappers.
 const countSegs = (rows, type) =>
-  Array.isArray(rows) ? rows.reduce((a, r) =>
-    a + (Array.isArray(r.segs) ? r.segs.filter(s => s.type === type).length : 0)
-  , 0) : 0;
-
-const sumSegWidth = (rows, type) =>
-  Array.isArray(rows) ? rows.reduce((a, r) =>
-    a + (Array.isArray(r.segs) ? r.segs.reduce((acc, s) => acc + (s.type === type ? s.w : 0), 0) : 0)
-  , 0) : 0;
-const jointWidth = rows => sumSegWidth(rows, "joint");
+  rows.reduce((n, row) => n + row.segs.filter(seg => seg.type === type).length, 0);
 
 function effectiveJointGaps(state) {
   const base = state.gap === "" || state.gap == null ? 0 : Number(state.gap);
@@ -255,7 +189,9 @@ function effectiveJointGaps(state) {
   return { horizontal, vertical };
 }
 
-function jointedRowHeights(total, pitch, verticalGap) {
+/* The rows across the surface, `verticalGap` apart. The last is what is left,
+   and a remainder under the tolerance is not a row: 300.3 in 100.1s is three. */
+function rowHeights(total, pitch, verticalGap) {
   const rows = [];
   let remaining = total;
   while (remaining > 1e-7) {
@@ -268,10 +204,6 @@ function jointedRowHeights(total, pitch, verticalGap) {
     } else break;
   }
   return rows;
-}
-
-function simulateJointed(W, rowDefs, PL, offset, minJ, sys, horizontalGap, startOff = 0, mirror = false) {
-  return layStandardRows(W, rowDefs, PL, offset, minJ, sys, horizontalGap, startOff, mirror);
 }
 
 function emptyLayoutResult() {
@@ -331,16 +263,6 @@ function allocateS4Stock(rows, stockLength) {
     bin.remaining -= seg.w;
   }
   return buildStockPlan(rows, stockLength);
-}
-
-function makeStats(rows) {
-  let full = 0, cut = 0;
-  if (Array.isArray(rows)) for (const r of rows)
-    if (Array.isArray(r.segs)) for (const s of r.segs) {
-      if (s.type === "full") full++;
-      else if (s.type === "cut") cut++;
-    }
-  return { full, cut, total: full + cut };
 }
 
 /* Rows narrower than the material. The surface ends part-way across the
@@ -504,99 +426,64 @@ function computeS0(state) {
   };
 }
 
-// Single helper replaces computeS1, computeS2, computeS3
-function computeStandard(sh, sysNum, offset, palKey) {
-  const { W, H, PPi, PLa, direction, minJ, startOff, patternStart } = sh;
-  const joints = effectiveJointGaps(sh);
-  if (![W, H, PPi, PLa, minJ, startOff, offset, joints.horizontal, joints.vertical].every(n => Number.isFinite(Number(n)))) return invalidLayoutResult("Enter finite dimensions, offsets and gaps.");
-  if (joints.horizontal < 0 || joints.vertical < 0) return invalidLayoutResult("Enter non-negative gaps.");
-  if (W <= 0 || H <= 0 || PPi <= 0 || PLa <= 0) return emptyLayoutResult();
-  const vSym = direction === "V";
-  const sW = vSym ? H : W;
-  const sH = vSym ? W : H;
-  if (exceedsLayoutBudget(sW, sH, PPi, PLa)) return cappedLayoutResult();
-  const activePatternStart = patternStart || (vSym ? "bottom" : "left");
-  const isMirror = vSym ? activePatternStart === "bottom" : activePatternStart === "right";
-  const hasJoints = joints.horizontal > 0 || joints.vertical > 0;
-  const rows = hasJoints
-    ? simulateJointed(sW, jointedRowHeights(sH, PLa, joints.vertical), PPi, offset, minJ, sysNum, joints.horizontal, startOff, isMirror)
-    : simulate(sW, sH, PLa, PPi, offset, minJ, sysNum, false, startOff, isMirror);
-  const stockPlan = buildStockPlan(rows, PPi);
-  const stats = { ...makeStats(rows), stockPanels: stockPlan.panelsToBuy };
+/* Straight (1), shifted (2), stepped (3) and long-short (4): the same surface,
+   rows and joints, told apart by how a row is laid and how its pieces are
+   taken from stock. */
+function computeRows(sh, sys, offset = 0) {
+  const { W, H, PPi, PLa, minJ, startOff, s4Long } = sh;
+  const longShort = sys === 4;
+  const { horizontal, vertical } = effectiveJointGaps(sh);
+  if (![W, H, PPi, PLa, minJ, longShort ? s4Long : startOff, offset, horizontal, vertical].every(n => Number.isFinite(Number(n)))) return invalidLayoutResult("Enter finite dimensions, offsets and gaps.");
+  if (horizontal < 0 || vertical < 0) return invalidLayoutResult("Enter non-negative gaps.");
+  if (W <= 0 || H <= 0 || PPi <= 0 || PLa <= 0 || (longShort && s4Long <= 0)) return emptyLayoutResult();
+  if (longShort && s4Long > PPi) return invalidLayoutResult("Long piece cannot exceed the stock length.");
+  const isV = sh.direction === "V";
+  const [simW, simH] = isV ? [H, W] : [W, H];
+  const step = longShort ? s4Long : PPi;
+  if (exceedsLayoutBudget(simW, simH, step, PLa)) return cappedLayoutResult();
+  const mirror = (sh.patternStart || (isV ? "bottom" : "left")) === (isV ? "bottom" : "right");
+  const rowDefs = rowHeights(simH, PLa, vertical);
+  const rows = longShort
+    ? layLongShortRows(simW, rowDefs, s4Long, horizontal, mirror)
+    : layStandardRows(simW, rowDefs, PPi, offset, minJ, sys, horizontal, startOff, mirror);
+  const stockPlan = longShort ? allocateS4Stock(rows, PPi) : buildStockPlan(rows, PPi);
   const ripped = findRippedRows(rows, PLa);
-  const offcuts = countSegs(rows, "offcut");
-  const horizontalJointTotal = jointWidth(rows);
-  const verticalJointCount = rows.filter(row => row.jointAfter > 0).length;
-  const verticalJointTotal = rows.reduce((total, row) => total + (row.jointAfter || 0), 0);
-  const L = SUMMARY_LABELS.s1s2s3;
+  const [full, cut, offcut] = ["full", "cut", "offcut"].map(type => countSegs(rows, type));
+  const hasJoints = horizontal > 0 || vertical > 0;
+  const L = longShort ? SUMMARY_LABELS.s4 : SUMMARY_LABELS.s1s2s3;
+  const { short } = longShort ? longShortRow(simW, s4Long, horizontal) : {};
   return {
-	status: "ready", valid: true, rows, stats, stockPlan, ripped,
-	summaryRows: [
-	  { label: L.total,     value: stockPlan.panelsToBuy,                   unit: "pcs", hi: true },
-	  { label: L.placed,    value: stats.full + stats.cut + offcuts, unit: "pcs", hi: true },
-	  { label: L.full,      value: stats.full,                             unit: "pcs", hoverType: "full" },
-	  { label: L.cut,       value: stats.cut,                              unit: "pcs", hoverType: "cut" },
-	  { label: L.remainder, value: offcuts,                          unit: "pcs", hoverType: "offcut" },
-	  ...rippedSummaryRows(ripped),
-	  ...(hasJoints ? [
-	    { label: "Horizontal joint gap", value: fmt.decimal(joints.horizontal), unit: "mm", hoverType: "joint" },
-	    { label: "Horizontal joints total", value: fmt.decimal(horizontalJointTotal), unit: "mm", hoverType: "joint" },
-	    { label: "Vertical joint gap", value: fmt.decimal(joints.vertical), unit: "mm", hoverType: "joint" },
-	    { label: "Vertical joints total", value: fmt.decimal(verticalJointTotal), unit: "mm", hoverType: "joint" }
-	  ] : [])
-	],
-	meta: { width: sW, visualization: "rows", palClasses: PAL_CLASSES[palKey], surfaceW: sh.W, surfaceH: sh.H, simW: sW, simH: sH, PPi: sh.PPi, PLa: sh.PLa, direction: sh.direction, hasJoints, horizontalGap: joints.horizontal, verticalGap: joints.vertical, verticalJointCount }
-  };
-}
-
-const computeS1 = sh => computeStandard(sh, 1, 0,          "s1");
-const computeS2 = sh => computeStandard(sh, 2, sh.offset,  "s2");
-const computeS3 = sh => computeStandard(sh, 3, 0,          "s3");
-
-function computeS4(sh) {
-  const { W, H, PPi, PLa, direction, minJ, s4Long, patternStart } = sh;
-  const joints = effectiveJointGaps(sh);
-  if (![W, H, PPi, PLa, minJ, s4Long, joints.horizontal, joints.vertical].every(n => Number.isFinite(Number(n)))) return invalidLayoutResult("Enter finite dimensions and gaps.");
-  if (joints.horizontal < 0 || joints.vertical < 0) return invalidLayoutResult("Enter non-negative gaps.");
-  if (W <= 0 || H <= 0 || PPi <= 0 || PLa <= 0 || s4Long <= 0) return emptyLayoutResult();
-  const vSym = direction === "V";
-  const sW = vSym ? H : W;
-  const sH = vSym ? W : H;
-  if (s4Long > PPi) return invalidLayoutResult("Long piece cannot exceed the stock length.");
-  if (exceedsLayoutBudget(sW, sH, s4Long, PLa)) return cappedLayoutResult();
-  const activePatternStart = patternStart || (vSym ? "bottom" : "left");
-  const isMirror = vSym ? activePatternStart === "bottom" : activePatternStart === "right";
-  const hasJoints = joints.horizontal > 0 || joints.vertical > 0;
-  const rows = hasJoints
-    ? simulateS4Jointed(sW, jointedRowHeights(sH, PLa, joints.vertical), s4Long, joints.horizontal, isMirror)
-    : simulateS4(sW, sH, PLa, s4Long, minJ, false, isMirror);
-  const stockPlan = allocateS4Stock(rows, PPi);
-  const stats = { ...makeStats(rows), stockPanels: stockPlan.panelsToBuy };
-  const ripped = findRippedRows(rows, PLa);
-  const shortPiece = sW - Math.floor(sW / s4Long) * s4Long;
-  const nLong = rows.reduce((n, row) => n + row.segs.filter(seg => seg.long).length, 0);
-  const nShort = rows.reduce((n, row) => n + row.segs.filter(seg => seg.type !== "joint" && !seg.long).length, 0);
-  const horizontalJointTotal = jointWidth(rows);
-  const verticalJointTotal = rows.reduce((total, row) => total + (row.jointAfter || 0), 0);
-
-  const L = SUMMARY_LABELS.s4;
-  return {
-    status: "ready", valid: true, rows, stats, stockPlan, ripped,
+    status: "ready", valid: true, rows, stockPlan, ripped,
+    stats: { full, cut, total: full + cut, stockPanels: stockPlan.panelsToBuy },
     summaryRows: [
-      { label: "Long piece",  value: fmt.decimal(s4Long),                                        unit: "mm",  hi: true },
-      { label: "Short piece", value: shortPiece > 0 ? fmt.decimal(shortPiece) : "none",          unit: shortPiece > 0 ? "mm" : "", hi: true },
-      { label: L.stock,       value: stockPlan.panelsToBuy,                                                    unit: "pcs", hi: true },
-      // Hover by length, the way the drawing tells the two apart.
-      { label: "Long pieces", value: nLong,                                                  unit: "pcs", hoverType: "long" },
-      { label: "Short pieces", value: nShort,                                                   unit: "pcs", hoverType: "short" },
+      ...(longShort ? [
+        { label: "Long piece",  value: fmt.decimal(s4Long), unit: "mm", hi: true },
+        { label: "Short piece", value: short > 0 ? fmt.decimal(short) : "none", unit: short > 0 ? "mm" : "", hi: true },
+        { label: L.stock,       value: stockPlan.panelsToBuy, unit: "pcs", hi: true },
+        // Hover by length, the way the drawing tells the two apart.
+        { label: "Long pieces",  value: full, unit: "pcs", hoverType: "long" },
+        { label: "Short pieces", value: cut,  unit: "pcs", hoverType: "short" }
+      ] : [
+        { label: L.total,     value: stockPlan.panelsToBuy, unit: "pcs", hi: true },
+        { label: L.placed,    value: full + cut + offcut,   unit: "pcs", hi: true },
+        { label: L.full,      value: full,   unit: "pcs", hoverType: "full" },
+        { label: L.cut,       value: cut,    unit: "pcs", hoverType: "cut" },
+        { label: L.remainder, value: offcut, unit: "pcs", hoverType: "offcut" }
+      ]),
       ...rippedSummaryRows(ripped),
       ...(hasJoints ? [
-        { label: "Horizontal joint gap", value: fmt.decimal(joints.horizontal), unit: "mm", hoverType: "joint" },
-        { label: "Horizontal joints total", value: fmt.decimal(horizontalJointTotal), unit: "mm", hoverType: "joint" },
-        { label: "Vertical joint gap", value: fmt.decimal(joints.vertical), unit: "mm", hoverType: "joint" },
-        { label: "Vertical joints total", value: fmt.decimal(verticalJointTotal), unit: "mm", hoverType: "joint" }
-      ] : [])
+        ["Horizontal joint gap", horizontal],
+        ["Horizontal joints total", countSegs(rows, "joint") * horizontal],
+        ["Vertical joint gap", vertical],
+        ["Vertical joints total", rows.reduce((n, row) => n + row.jointAfter, 0)]
+      ].map(([label, value]) => ({ label, value: fmt.decimal(value), unit: "mm", hoverType: "joint" })) : [])
     ],
-    meta: { width: sW, visualization: "rows", s4: true, useS4Colors: s4Long !== PPi, surfaceW: sh.W, surfaceH: sh.H, simW: sW, simH: sH, PPi: sh.PPi, PLa: sh.PLa, s4Long, direction: sh.direction, hasJoints, horizontalGap: joints.horizontal, verticalGap: joints.vertical }
+    meta: { visualization: "rows", palClasses: PAL_CLASSES.s1, s4: longShort, useS4Colors: longShort && s4Long !== PPi, s4Long,
+      surfaceW: W, surfaceH: H, simW, simH, PPi, PLa, direction: sh.direction, hasJoints, horizontalGap: horizontal, verticalGap: vertical }
   };
 }
+
+const computeS1 = sh => computeRows(sh, 1);
+const computeS2 = sh => computeRows(sh, 2, sh.offset);
+const computeS3 = sh => computeRows(sh, 3);
+const computeS4 = sh => computeRows(sh, 4);

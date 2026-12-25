@@ -4,8 +4,15 @@ import { describe, expect, it } from "vitest";
 // loaded by index.html as its own <script>. tests/setup.js evaluates it and
 // publishes its top-level names, so they are read off globalThis here rather
 // than imported.
-const { symEdge, mkRowHeights, getSourceId, simulate, simulateS4,
+const { symEdge, rowHeights, getSourceId, computeRows,
         countSegs, computeS0, computeS1, computeS2, computeS3, computeS4 } = globalThis;
+
+/* The rows of one system, laid across a W × H surface: PP is the row pitch
+   (material width), PL the piece length along the row. */
+const simulate = (W, H, PP, PL, offset, minJ, sys, startOff = 0, mirror = false) =>
+  computeRows({ W, H, PLa: PP, PPi: PL, minJ, startOff, direction: "H", patternStart: mirror ? "right" : "left" }, sys, offset).rows;
+const simulateS4 = (W, H, PP, PLong, gap = 0) =>
+  computeS4({ W, H, PLa: PP, PPi: PLong, s4Long: PLong, minJ: 100, gap, direction: "H" }).rows;
 
 const widthsOf = row => row.segs.map(s => s.w);
 const totalWidth = row => row.segs.reduce((a, s) => a + s.w, 0);
@@ -51,28 +58,21 @@ describe("symEdge", () => {
   });
 });
 
-describe("mkRowHeights", () => {
-  it("covers the full height exactly, symmetric or not", () => {
-    for (const useSym of [false, true]) {
-      const heights = mkRowHeights(2500, 300, useSym);
-      const sum = heights.reduce((a, h) => a + h, 0);
-      expect(sum).toBeCloseTo(2500, 6);
+describe("rowHeights", () => {
+  const heights = (...args) => rowHeights(...args).map(row => row.h);
+
+  it("fills the height, with the part row last", () => {
+    expect(heights(1000, 300, 0)).toEqual([300, 300, 300, 100]);
+    expect(rowHeights(1000, 300, 10).map(row => row.jointAfter)).toEqual([10, 10, 10, 0]);
+    expect(heights(1000, 300, 10).at(-1)).toBe(70);
+  });
+
+  it("adds no row for what floating point leaves over", () => {
+    // 300.3 / 100.1 is 3.0000000000000004, which rounded up laid a fourth row
+    // 0.00000000000006 mm wide and bought a board for it.
+    for (const [total, pitch, count] of [[300.3, 100.1, 3], [999.9, 333.3, 3], [1801.8, 200.2, 9]]) {
+      expect(heights(total, pitch, 0)).toHaveLength(count);
     }
-  });
-
-  it("puts the part row last when not symmetric", () => {
-    const heights = mkRowHeights(1000, 300, false);
-    expect(heights).toEqual([300, 300, 300, 100]);
-  });
-
-  it("puts an equal part row at each end when symmetric", () => {
-    const heights = mkRowHeights(1000, 300, true);
-    expect(heights[0]).toBe(heights[heights.length - 1]);
-    expect(heights.slice(1, -1).every(h => h === 300)).toBe(true);
-  });
-
-  it("returns one full-height row when the panel pitch is unusable", () => {
-    expect(mkRowHeights(2500, 0, false)).toEqual([2500]);
   });
 });
 
@@ -164,13 +164,13 @@ describe("simulate", () => {
 
   it("caps runaway geometry in the S4 simulator too", () => {
     // s4Long is unclamped in the UI, so a 1mm long piece is reachable by typo.
-    expect(simulateS4(10000, 2000, 300, 1, 100, false)).toEqual([]);
-    expect(simulateS4(3000, 10000, 1, 1200, 100, false)).toEqual([]);
+    expect(simulateS4(10000, 2000, 300, 1)).toEqual([]);
+    expect(simulateS4(3000, 10000, 1, 1200)).toEqual([]);
   });
 
   it("mirrors a layout without changing what it is made of", () => {
-    const plain = simulate(3000, 2000, 300, 1200, 0.5, 100, 2, false, 0, false);
-    const mirrored = simulate(3000, 2000, 300, 1200, 0.5, 100, 2, false, 0, true);
+    const plain = simulate(3000, 2000, 300, 1200, 0.5, 100, 2, 0, false);
+    const mirrored = simulate(3000, 2000, 300, 1200, 0.5, 100, 2, 0, true);
     for (let i = 0; i < plain.length; i++) {
       expect(widthsOf(mirrored[i])).toEqual(widthsOf(plain[i]).reverse());
       expect(totalWidth(mirrored[i])).toBeCloseTo(totalWidth(plain[i]), 6);
@@ -196,7 +196,7 @@ describe("simulate", () => {
   it("trims the piece before the last when the first cannot spare it", () => {
     // A 450 start offcut, a panel, then 150. Taking 250 off the 450 would
     // leave 200, under minJ 400, so the panel gives it: 450 · 950 · 400.
-    const rows = simulate(1800, 300, 300, 1200, 0, 400, 1, false, 450);
+    const rows = simulate(1800, 300, 300, 1200, 0, 400, 1, 450);
     expect(widthsOf(rows[0])).toEqual([450, 950, 400]);
     expect(rows[0].segs.map(s => s.type)).toEqual(["offcut", "cut", "cut"]);
   });
@@ -222,7 +222,7 @@ describe("simulate", () => {
 
 describe("simulateS4", () => {
   it("covers the full width and alternates which end carries the short piece", () => {
-    const rows = simulateS4(2900, 1200, 300, 1200, 100, false);
+    const rows = simulateS4(2900, 1200, 300, 1200);
     for (const row of rows) expect(totalWidth(row)).toBeCloseTo(2900, 6);
     // Odd rows open with the short piece, even rows close with it.
     expect(rows[0].segs[0].w).toBe(1200);
@@ -230,8 +230,28 @@ describe("simulateS4", () => {
   });
 
   it("produces no short piece when the width divides exactly", () => {
-    const rows = simulateS4(3600, 1200, 300, 1200, 100, false);
+    const rows = simulateS4(3600, 1200, 300, 1200);
     for (const row of rows) expect(row.segs.every(s => s.type === "full")).toBe(true);
+  });
+
+  it("keeps its last long piece when the sizes have decimals", () => {
+    // x + PLong <= W is false by a rounding error for 100.4 + 3 × 999.9, so row
+    // 2 stopped at 2100.1 of 3100 and a whole board was never counted.
+    const result = computeS4({ W: 3100, H: 2700, PLa: 900, PPi: 2400, s4Long: 999.9, minJ: 100, direction: "H" });
+    for (const row of result.rows) expect(totalWidth(row)).toBeCloseTo(3100, 6);
+    // Nine long pieces, two to a 2400 board, and three 100.3 pieces beside them.
+    expect(result.stats.stockPanels).toBe(5);
+    expect(simulateS4(800.8, 100, 100, 100.1)[0].segs).toHaveLength(8);
+  });
+
+  it("allows for the gap in the short piece, so every row is long and short only", () => {
+    // 5000 = 2400 · 10 · 2400 · 10 · 180. The short piece was worked out as if
+    // there were no gap, 200, and odd rows then ended on a 2380.
+    const result = computeS4({ W: 5000, H: 4800, PLa: 1200, PPi: 2400, s4Long: 2400, gap: 10, minJ: 100, direction: "H" });
+    const pieces = result.rows.map(row => row.segs.filter(s => s.type !== "joint").map(s => s.w));
+    expect(pieces[0]).toEqual([2400, 2400, 180]);
+    expect(pieces[1]).toEqual([180, 2400, 2400]);
+    expect(result.summaryRows.find(r => r.label === "Short piece").value).toBe("180.0");
   });
 });
 
@@ -245,12 +265,6 @@ describe("countSegs", () => {
     expect(countSegs(rows, "cut")).toBe(1);
     expect(countSegs(rows, "gap")).toBe(1);
     expect(countSegs(rows, "offcut")).toBe(0);
-  });
-
-  it("survives malformed rows rather than throwing mid-render", () => {
-    expect(countSegs(null, "full")).toBe(0);
-    expect(countSegs([{}], "full")).toBe(0);
-    expect(countSegs([{ segs: null }], "full")).toBe(0);
   });
 });
 

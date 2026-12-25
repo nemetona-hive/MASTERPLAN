@@ -54,13 +54,13 @@ const APP_GLOBALS = {
   getDescription: "readonly", getSegmentClass: "readonly",
   canSaveStaticDefaults: "readonly", saveStaticDefaults: "readonly",
   // simulation.js
-  simulate: "readonly", computeS0: "readonly", computeS1: "readonly",
+  computeS0: "readonly", computeS1: "readonly",
   computeS2: "readonly", computeS3: "readonly", computeS4: "readonly",
-  makeStats: "readonly", countSegs: "readonly", sumSegWidth: "readonly",
-  gapWidth: "readonly", exceedsSimCap: "readonly", MAX_SIM_STEPS: "readonly",
-  symEdge: "readonly", mkRowHeights: "readonly", getSourceId: "readonly",
-  simulateS4: "readonly", emptyLayoutResult: "readonly",
-  cappedLayoutResult: "readonly", computeStandard: "readonly",
+  countSegs: "readonly", 
+  exceedsSimCap: "readonly", MAX_SIM_STEPS: "readonly",
+  symEdge: "readonly", getSourceId: "readonly",
+  emptyLayoutResult: "readonly",
+  cappedLayoutResult: "readonly", 
   // themes.js
   THEMES: "readonly", applyTheme: "readonly",
   getNextTheme: "readonly", getThemeOrder: "readonly"

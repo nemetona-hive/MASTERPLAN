@@ -86,24 +86,23 @@ rather than scroll.
 | s1 | Straight Layout | none |
 | s2 | Shifted Layout | offset slider (0.1–0.9 × panel length) via RangeSlider |
 | s3 | Stepped Layout | none |
-| s4 | Long/Short | s4Long, s4Short (two panel sizes) |
+| s4 | Long/Short | s4Long (the long piece; the short one is what is left) |
 
 LAYOUT_REGISTRY in Controls.jsx maps s1–s4 to their compute functions and control components.
-Best layout = fewest total pieces among valid results.
+Best layout = fewest stock panels to buy among valid results.
 
 Pattern layouts have one shared **Gap** by default. Choosing **Separate** reveals
 horizontal and vertical values; hidden directional values do not affect the
 calculation. A joint consumes surface space between adjacent pieces, including
 between rows or columns, but is not a material piece.
-The S1–S3 simulators retain the source ID of an offcut carried into the next row
+Straight, Shifted and Stepped retain the source ID of an offcut carried into the next row
 when joints are present, so both the preview and the cut list keep that chain.
 
 ### Minimum usable length
 
 **Min usable length** (`sh.minJ`, default 100 mm, labelled "Min remainder"
 until 2026-12-06) does two things in Straight, Shifted and Stepped, with and
-without joints. Both live in `layStandardRow` in `simulation.js`, which both
-row simulators (`simulate`, `simulateJointed`) build their rows with.
+without joints. Both live in `layStandardRow` in `simulation.js`.
 
 - **No piece is shorter than it.** A row that would end on a shorter piece
   has the difference trimmed off its *first* piece, so the whole panels after
@@ -123,7 +122,13 @@ Before 2026-12-06 a row-end piece under the minimum was drawn as an uncovered
 `gap` that made the layout **Invalid** ("Uncovered gaps — increase min
 remainder…"). That path, its summary rows, the drawing's hatch and the cut
 list's gap warning are gone. Long/Short (S4) does not apply the piece rule:
-its short piece is whatever the long pieces leave.
+its short piece is whatever the long pieces and their gaps leave, worked out
+once in `longShortRow` for the drawing, the summary and the cut list.
+
+**Count rows and pieces with the tolerance.** Sizes may have decimals, and
+300.3 / 100.1 is 3.0000000000000004: a bare `Math.ceil` or `x + piece <= W`
+laid an extra row, or dropped a whole long piece, and changed how many panels
+are bought. `rowHeights` and `longShortRow` are the two places that count.
 
 When the four required dimensions first become valid, the first valid layout
 tied for that best count opens automatically. This is a readiness transition,
@@ -148,21 +153,21 @@ Every `compute*` returns one of three shapes, and a caller that only looks at
 |---|---|---|
 | A real layout | normal | `valid: true` |
 | `emptyLayoutResult()` | a dimension is zero or missing | `valid: false`, no summary rows |
-| `cappedLayoutResult()` | geometry exceeds `MAX_SIM_STEPS` (2000) pieces per axis | `valid: false`, `capped: true`, one danger summary row |
+| `cappedLayoutResult()` | geometry exceeds `MAX_SIM_STEPS` (2000) pieces per axis or `MAX_LAYOUT_SEGMENTS` (5000) | `valid: false`, `capped: true`, one danger summary row |
 
 An invalid layout panel says **Unavailable** in its header, shows the reason
 there, and disables its cut-list print action. Never show its empty or partial
 row count as a purchasable `0 pcs` result.
 
-The cap exists because `simulate`/`simulateS4` loop per piece and `s4Long` is
-unclamped in the UI, so a typo is an unbounded loop. Both simulators share
-`exceedsSimCap`, and `computeStandard`/`computeS4` check it up front — do not
+The cap exists because the layouts are laid piece by piece and `s4Long` is
+unclamped in the UI, so a typo is an unbounded loop. `computeRows`, which all
+four systems share, checks `exceedsLayoutBudget` up front — do not
 infer "capped" from an empty `rows`, because an empty layout once read as a
-*valid* zero-panel layout. That was a real bug: the panel
-showed "Valid" over nothing.
+*valid* zero-panel layout. That was a real bug: the panel showed "Valid" over
+nothing.
 
 `SheetSurfaceLayout` runs all four computes inside a `useMemo` keyed on `sh`.
-Each is a full `simulate()` pass, so unmemoized they re-ran on every hover,
+Each lays the whole surface, so unmemoized they re-ran on every hover,
 panel collapse and preset flash. `setSh` always replaces `sh` wholesale, which
 is what makes the identity key sound — keep it that way.
 

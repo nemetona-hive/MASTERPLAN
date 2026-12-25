@@ -164,7 +164,7 @@ same thing would be a cost with no reader.
 
 **sh (surface layout state)**
 ```js
-{ W, H, PPi, PLa, offset, direction, minJ, startOff, s4Long, s4Short, rowStart }
+{ W, H, PPi, PLa, offset, direction, minJ, startOff, s4Long, rowStart }
 // W/H = surface mm, PPi/PLa = panel mm, direction = "V"|"H", rowStart = "top"|"bottom"
 ```
 

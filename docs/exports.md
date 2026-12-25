@@ -48,7 +48,7 @@ two lines that agree today and disagree after the next change, and what you get
 is a printout and a spreadsheet of one job with different totals. Everything
 numeric in the model is a **number**; the sheet formats on the way to the page.
 
-What the sheet is for is the `panels` table, not the row list. `simulate()` runs
+What the sheet is for is the `panels` table, not the row list. The simulation runs
 the remainder of a cut panel into the *start of the next row* — the `cut`
 segment and the following row's leading `offcut` share a `sourceId` — so one
 stock panel yields two placed pieces in two rows. A list that only said "row 3
@@ -78,8 +78,7 @@ Three things that are easy to get wrong here:
 
 - **`PPi` is the material LENGTH and is what gets cut; `PLa` is the WIDTH and
   sets the row height.** The simulation's own parameter names invite the
-  opposite reading — `simulate(W, H, PP, PL, …)` is called as
-  `simulate(sW, sH, PLa, PPi, …)`. Swap them and every waste figure is computed
+  opposite reading: inside it `PL` is `PPi`. Swap them and every waste figure is computed
   against the wrong stock, and still looks plausible.
 - **Printing happens in an effect, not in the click.** `window.print()` is
   synchronous and blocks on the dialog, so calling it from the handler opens a
