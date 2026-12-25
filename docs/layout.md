@@ -229,7 +229,8 @@ is what makes the identity key sound — keep it that way.
 - Nav collapses to hamburger on mobile, sidebar on desktop
 - `isMobile` state in App.jsx tracks the media query itself (`change`), not
   `resize` — one re-render per real crossing rather than one per URL-bar nudge.
-  `orientationchange` closes the drawer separately, since a rotate usually stays
+  Back and forward close the drawer too: the page changed underneath it.
+  `orientationchange` closes it separately, since a rotate usually stays
   on the same side of the query
 - Hover is treated as a capability, not an assumption. Every `:hover` rule sits
   inside `@media (hover: hover)`, so a tap does not leave a button stuck in its

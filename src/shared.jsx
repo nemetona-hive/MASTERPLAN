@@ -420,6 +420,8 @@ function useProtectedRangeSlider(onChange) {
 
 /**
  * A lockable range slider component to prevent accidental movement on mobile.
+ * Only its button unlocks it: a tap that strays onto the track is the one the
+ * lock is there for.
  */
 export function RangeSlider({ id, label = "Adjustment", value, onChange, min, max, step, className = "" }) {
   // Default to locked on both mobile and desktop
@@ -427,19 +429,8 @@ export function RangeSlider({ id, label = "Adjustment", value, onChange, min, ma
 
   const { onChange: protectedOnChange, onTouchStart, onTouchMove } = useProtectedRangeSlider(onChange);
 
-  const handleRowClick = (e) => {
-    // Only unlock if currently locked. 
-    // If clicking the button itself, let the button's onClick handle it.
-    if (isLocked && !e.target.closest('.range-lock-btn')) {
-      setIsLocked(false);
-    }
-  };
-
   return (
-    <div
-      className={`range-slider-wrap ${isLocked ? 'is-locked' : 'is-unlocked'} ${className}`}
-      onClick={handleRowClick}
-    >
+    <div className={`range-slider-wrap ${isLocked ? 'is-locked' : 'is-unlocked'} ${className}`}>
       <input
         id={id}
         name={id}
@@ -459,10 +450,7 @@ export function RangeSlider({ id, label = "Adjustment", value, onChange, min, ma
       <button
         type="button"
         className="range-lock-btn"
-        onClick={(e) => {
-          e.stopPropagation(); // Prevent handleRowClick from firing
-          setIsLocked(!isLocked);
-        }}
+        onClick={() => setIsLocked(!isLocked)}
         title={isLocked ? "Unlock to adjust" : "Lock to prevent accidental changes"}
       >
         <Icon name={isLocked ? "lock" : "unlock"} />

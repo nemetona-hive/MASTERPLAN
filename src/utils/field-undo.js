@@ -323,8 +323,10 @@ function stepLastField(run) {
  * whole timesheet instead would be the surprise this ordering exists to avoid.
  */
 export function stepOutsideAField(isRedo) {
-  if (isRedo) return redoDocStep() || stepLastField(redo);
-  return undoDocStep() || stepLastField(undo);
+  /* A document step spends the field's own steps (`docUndoGeneration`), so the
+     header is told, or it stays lit for a press that does nothing. */
+  if (isRedo ? redoDocStep() : undoDocStep()) { announce(); return true; }
+  return stepLastField(isRedo ? redo : undo);
 }
 
 /**

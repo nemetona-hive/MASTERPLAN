@@ -12,24 +12,7 @@
 	min-width: 0;
 	padding: 4px 8px;
 	margin: -4px -8px;
-	border-radius: 10px;
-	transition: background 0.15s ease, border-color 0.15s ease;
 	border: 1px solid transparent;
-}
-
-.range-slider-wrap.is-locked {
-	cursor: pointer;
-}
-
-@media (hover: hover) {
-	.range-slider-wrap.is-locked:hover {
-		background: color-mix(in srgb, var(--color-primary) 6%, transparent);
-		border-color: color-mix(in srgb, var(--color-primary) 15%, transparent);
-	}
-}
-
-.range-slider-wrap.is-unlocked {
-	background: transparent;
 }
 
 .range-input {
@@ -43,8 +26,7 @@
 
 .range-slider-wrap.is-locked .range-input {
 	/* A locked slider track and thumb. It paints no words, and an inactive
-	   control is what WCAG 1.4.3 exempts anyway; the selector cannot say
-	   :disabled because the input is not disabled, only guarded.
+	   control is what WCAG 1.4.3 exempts anyway.
 	   audit-ui: decorative */
 	opacity: 0.35;
 	cursor: not-allowed;
@@ -78,7 +60,6 @@
 
 .range-slider-wrap.is-unlocked .range-lock-btn {
 	color: var(--color-primary);
-	border-color: color-mix(in srgb, var(--color-primary) 50%, transparent);
 	background: color-mix(in srgb, var(--color-primary) 12%, transparent);
 }
 
@@ -93,7 +74,3 @@
 	transform: scale(0.95);
 }
 
-/* Ensure the sliders and controls align vertically */
-.range-slider-wrap {
-	align-items: center;
-}

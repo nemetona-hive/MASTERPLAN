@@ -92,6 +92,21 @@ describe("the header undo pair", () => {
     expect(startCell(0).value).toBe("");
   });
 
+  it("goes dead after a button's step has spent the typing before it", () => {
+    render(<Shell />);
+    const cell = startCell(0);
+    fireEvent.focus(cell);
+    fireEvent.keyDown(cell, { key: "9" });
+    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value").set.call(cell, "9");
+    cell.setSelectionRange(1, 1);
+    fireEvent.input(cell);
+    fireEvent.click(screen.getByText("+ Add row"));
+
+    fireEvent.click(undoBtn());
+    // It used to stay lit for one press that did nothing.
+    expect(undoBtn()).toBeDisabled();
+  });
+
   it("does not blur the field it is about to fix", () => {
     /* The whole reason mousedown is prevented. A blurred NumInput commits, and
        a commit rewrites the value the undo was aimed at. */

@@ -3662,24 +3662,7 @@ input[type="range"]:focus-visible {
 	min-width: 0;
 	padding: 4px 8px;
 	margin: -4px -8px;
-	border-radius: 10px;
-	transition: background 0.15s ease, border-color 0.15s ease;
 	border: 1px solid transparent;
-}
-
-.range-slider-wrap.is-locked {
-	cursor: pointer;
-}
-
-@media (hover: hover) {
-	.range-slider-wrap.is-locked:hover {
-		background: color-mix(in srgb, var(--color-primary) 6%, transparent);
-		border-color: color-mix(in srgb, var(--color-primary) 15%, transparent);
-	}
-}
-
-.range-slider-wrap.is-unlocked {
-	background: transparent;
 }
 
 .range-input {
@@ -3723,7 +3706,6 @@ input[type="range"]:focus-visible {
 
 .range-slider-wrap.is-unlocked .range-lock-btn {
 	color: var(--color-primary);
-	border-color: color-mix(in srgb, var(--color-primary) 50%, transparent);
 	background: color-mix(in srgb, var(--color-primary) 12%, transparent);
 }
 
@@ -3736,10 +3718,6 @@ input[type="range"]:focus-visible {
 
 .range-lock-btn:active {
 	transform: scale(0.95);
-}
-
-.range-slider-wrap {
-	align-items: center;
 }
 
 .pw-grid-2col {

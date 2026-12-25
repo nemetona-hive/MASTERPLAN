@@ -186,6 +186,12 @@ try {
   check(new URL(touchPage.url()).hash === "#pattern-layout", "Touch navigation changes tools and closes the drawer");
   check(await touchPage.getByRole("button", { name: "Open menu", exact: true }).getAttribute("aria-expanded") === "false", "Touch navigation closes mobile navigation");
   await touchPage.getByRole("button", { name: "Open menu", exact: true }).tap();
+  await touchPage.goBack();
+  await touchPage.waitForTimeout(100);
+  check(new URL(touchPage.url()).hash === "#concrete"
+    && await touchPage.getByRole("button", { name: "Open menu", exact: true }).getAttribute("aria-expanded") === "false",
+  "Going back changes the page and closes mobile navigation");
+  await touchPage.getByRole("button", { name: "Open menu", exact: true }).tap();
   await touchPage.setViewportSize({ width: 844, height: 390 });
   await touchPage.evaluate(() => window.dispatchEvent(new Event("orientationchange")));
   await touchPage.waitForTimeout(100);

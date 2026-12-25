@@ -175,9 +175,10 @@ function App() {
     document.title = page === "home" || !meta ? "Nemetona MASTERPLAN" : `${meta.title} — Nemetona MASTERPLAN`;
   }, [page]);
 
-  // Handle browser back/forward
+  // Handle browser back/forward. The phone's menu shuts too: Back changed the
+  // page underneath it and left it covering the page it had gone to.
   React.useEffect(() => {
-    const onPop = () => setPageState(getHashPage());
+    const onPop = () => { setPageState(getHashPage()); setMobileMenuOpen(false); };
     window.addEventListener("popstate", onPop);
     return () => window.removeEventListener("popstate", onPop);
   }, []);

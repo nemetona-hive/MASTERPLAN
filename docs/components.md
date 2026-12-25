@@ -21,7 +21,7 @@
   buttons. Pattern Layouts uses it on its four required dimension fields,
   Axial Alignment on its area and product widths, and Concrete on consumption.
   Other numeric fields keep their compact single-action presentation.
-- `<RangeSlider id value onChange min max step className />` — lockable range slider with lock/unlock toggle. Starts locked; click the row or tap the lock icon to unlock.
+- `<RangeSlider id value onChange min max step className />` — lockable range slider with lock/unlock toggle. Starts locked; only the lock button unlocks it, since a tap that strays onto the track is what the lock is for.
 - `<ControlPanel id title headerDetail headerAction open setOpen noToggle>` — collapsible panel for controls sidebar;
   `headerDetail` renders optional contextual metadata directly below the panel heading.
   `headerAction` puts a control at the head's right end (the Projects button,

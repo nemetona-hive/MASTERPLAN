@@ -140,6 +140,9 @@ describe("the pipe wrap calculator", () => {
       const wrap = document.querySelector(".range-slider-wrap");
       expect(wrap.className).toContain("is-locked");
       expect(document.querySelector(".range-lock-btn")).toBeTruthy();
+      // A stray tap beside the track is what the lock is for: it must not undo it.
+      fireEvent.click(wrap);
+      expect(wrap.className).toContain("is-locked");
     });
 
     it("unlocks on the lock button", () => {
