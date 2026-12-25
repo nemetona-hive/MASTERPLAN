@@ -22,7 +22,12 @@ const LUNCH_PRESETS = [
    no new bookkeeping on the page. Duration and Decimal are not columns here:
    they are read-only results, and an arrow that landed on one would be a move
    into a dead end. */
-const TS_COLUMNS = ['start', 'end', 'lunch'];
+const TS_COLUMNS = [
+  { field: 'start', name: 'Start', label: 'Start time' },
+  { field: 'end',   name: 'End',   label: 'End time' },
+  { field: 'lunch', name: 'Lunch', label: 'Lunch duration', placeholder: '.30', title: 'Minutes as .30, hours as 1:00' }
+];
+const cellId = (field, rowId) => `ts-${field}-${rowId}`;
 const isBlank = rows => rows.length === 3 && rows.every(r => !r.start && !r.end && !r.lunch);
 
 function makeCalcRows() {
@@ -37,7 +42,6 @@ export function SheetTimesheet() {
   const [needRow,     setNeedRow]     = useTimedState(false, 3000);
 
   const nextCalcId = React.useRef(Math.max(3, ...calcRows.map(row => row.id)) + 1);
-  const startRefs  = React.useRef({});
 
   /* Undo for the buttons on this page. `nextCalcId` rides along in the
      snapshot and is NOT an implementation detail leaking in: "Clear all"
@@ -98,13 +102,10 @@ export function SheetTimesheet() {
     updateCalcRow(activeRowId, 'lunch', val);
   };
 
-  // Format time input to HH:MM on blur
+  // A time is written out as H:MM on blur; lunch keeps its own .MM form.
   const formatTimeInput = (id, field, value) => {
-    if (field === 'lunch') return; // lunch uses .MM format, don't convert
     const parsed = parseTime(value);
-    if (parsed !== null && fmtHHMM(parsed) !== value) {
-      updateCalcRow(id, field, fmtHHMM(parsed));
-    }
+    if (parsed !== null && fmtHHMM(parsed) !== value) updateCalcRow(id, field, fmtHHMM(parsed));
   };
 
   /* Arrow-key movement across the three typed columns: Up and Down step between
@@ -116,38 +117,25 @@ export function SheetTimesheet() {
     colCount: TS_COLUMNS.length,
     cellId: (rowIndex, colIndex) => {
       const row = calcRows[rowIndex];
-      return row ? `ts-${TS_COLUMNS[colIndex]}-${row.id}` : "";
+      return row ? cellId(TS_COLUMNS[colIndex].field, row.id) : "";
     }
   });
-
-  /* One props bag per cell. Lunch brings a keydown of its own — Tab there walks
-     to the next row and adds one at the end — so the two are merged here rather
-     than spread one after the other at the call site, where the second would
-     silently replace the first. The page handler runs first and the arrows only
-     answer keys it did not take. */
-  const cellProps = (rowIndex, colIndex, onKeyDown) => {
-    const nav = gridNav.cellProps(rowIndex, colIndex);
-    if (!onKeyDown) return nav;
-    return {
-      ...nav,
-      onKeyDown: event => { onKeyDown(event); nav.onKeyDown(event); }
-    };
-  };
 
   /* Tab from Lunch goes to the next row's Start, and from the last row adds a
      row — but only when that row has something in it. From an empty last row
      Tab carries on to the presets and buttons as normal: adding a row every
      time was a trap a keyboard could never leave. */
+  const focusStart = id => document.getElementById(cellId('start', id))?.focus();
   const handleLunchTab = (e, rowIdx) => {
     if (e.key !== 'Tab' || e.shiftKey) return;
     const nextRow = calcRows[rowIdx + 1];
     if (!nextRow && calcResults[rowIdx].status === 'empty') return;
     e.preventDefault();
     if (nextRow) {
-      startRefs.current[nextRow.id]?.focus();
+      focusStart(nextRow.id);
     } else {
       const newId = addCalcRow();
-      setTimeout(() => startRefs.current[newId]?.focus(), 0);
+      setTimeout(() => focusStart(newId), 0);
     }
   };
 
@@ -229,46 +217,21 @@ export function SheetTimesheet() {
                       return (
                         <div key={row.id}
                           className={"ts-grid-row" + (row.id === activeRowId ? " ts-grid-row--active" : "")}>
-                            <div>
-                              <span className="pw-preset-lbl-hide">Start</span>
-                              <input 
-                                id={`ts-start-${row.id}`}
-                                aria-label={`Start time, row ${idx + 1}`}
-                                name={`ts-start-${row.id}`}
-                                className="num-input ts-input" type="text"
-                                value={row.start}
-                                ref={el => { startRefs.current[row.id] = el; }}
-                                {...cellProps(idx, 0)}
-                                onFocus={() => setActiveRowId(row.id)}
-                                onChange={e => updateCalcRow(row.id, 'start', e.target.value)}
-                                onBlur={e => formatTimeInput(row.id, 'start', e.target.value)} />
-                            </div>
-                            <div>
-                              <span className="pw-preset-lbl-hide">End</span>
-                              <input 
-                                id={`ts-end-${row.id}`}
-                                aria-label={`End time, row ${idx + 1}`}
-                                name={`ts-end-${row.id}`}
-                                className="num-input ts-input" type="text"
-                                value={row.end}
-                                {...cellProps(idx, 1)}
-                                onFocus={() => setActiveRowId(row.id)}
-                                onChange={e => updateCalcRow(row.id, 'end', e.target.value)}
-                                onBlur={e => formatTimeInput(row.id, 'end', e.target.value)} />
-                            </div>
-                            <div>
-                              <span className="pw-preset-lbl-hide">Lunch</span>
-                              <input 
-                                id={`ts-lunch-${row.id}`}
-                                aria-label={`Lunch duration, row ${idx + 1}`}
-                                name={`ts-lunch-${row.id}`}
-                                placeholder=".30" title="Minutes as .30, hours as 1:00"
-                                className="num-input ts-input" type="text"
-                                value={row.lunch}
-                                {...cellProps(idx, 2, e => handleLunchTab(e, idx))}
-                                onFocus={() => setActiveRowId(row.id)}
-                                onChange={e => updateCalcRow(row.id, 'lunch', e.target.value)} />
-                            </div>
+                            {TS_COLUMNS.map(({ field, name, label, placeholder, title }, col) => {
+                              const nav = gridNav.cellProps(idx, col);
+                              return (
+                                <div key={field}>
+                                  <span className="pw-preset-lbl-hide">{name}</span>
+                                  <input id={cellId(field, row.id)} name={cellId(field, row.id)}
+                                    aria-label={`${label}, row ${idx + 1}`} placeholder={placeholder} title={title}
+                                    className="num-input ts-input" type="text" value={row[field]}
+                                    onKeyDown={e => { if (field === 'lunch') handleLunchTab(e, idx); nav.onKeyDown(e); }}
+                                    onFocus={() => setActiveRowId(row.id)}
+                                    onChange={e => updateCalcRow(row.id, field, e.target.value)}
+                                    onBlur={e => { if (field !== 'lunch') formatTimeInput(row.id, field, e.target.value); }} />
+                                </div>
+                              );
+                            })}
                             <div>
                               <span className="pw-preset-lbl-hide">Duration</span>
                               <div className={

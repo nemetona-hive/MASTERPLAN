@@ -25,9 +25,6 @@
 	min-height: 0;
 	min-width: 0;
 	padding: 18px 22px;
-	display: flex;
-	flex-direction: column;
-	gap: var(--sp-3);
 }
 
 /* Section card ------------------------------------------------------------ */
@@ -38,9 +35,6 @@
 	border: 1px solid var(--color-gray-light);
 	border-radius: 10px;
 	padding: var(--sp-4);
-	display: flex;
-	flex-direction: column;
-	gap: var(--sp-5);
 	box-shadow: 0 4px 20px rgba(0, 0, 0, 0.3);
 }
 
@@ -62,17 +56,7 @@
 /* Narrow portrait only, which is why this is its own query rather than part of
    the combined mobile block further down: a landscape phone is short but wide
    enough to keep the column headings, and the block below already gives it the
-   narrow grid.
-
-   What used to be here was a two-column row template and a set of grid-column
-   placements, none of which reached the page. The template and gap were both
-   overridden by the combined block below, `padding` by the plain `.ts-grid-row`
-   rule a few lines down (later in the cascade, same specificity), and the
-   `> .ts-remove` selector never matched at all — the button sits inside a
-   `.ts-remove-wrap`, so it is a grandchild of the row. `.ts-remove` gets its
-   placement unconditionally from its own rule below, and `.ts-col-dec` is
-   display:none at this width, so its placement was moot too. These two
-   declarations are what was actually painting. */
+   narrow grid. */
 @media (max-width: 768px) {
 	.ts-grid-hd {
 		display: none;
@@ -113,14 +97,6 @@
 	   not the field's outer edge. */
 	padding-inline: var(--ctl-pad-x-md);
 	white-space: nowrap;
-}
-
-/* Input ------------------------------------------------------------------- */
-
-/* .num-input provides base styles; ts-input overrides for grid context */
-.ts-input {
-	width: 100%;
-	height: 32px;
 }
 
 /* The example lunch, lighter than the browser's own grey, which is too faint
@@ -174,11 +150,8 @@
 /* Controls row ------------------------------------------------------------ */
 
 .ts-controls {
-	display: flex;
-	gap: var(--sp-2);
 	margin-top: 8px;
 	flex-wrap: wrap;
-	align-items: center;
 }
 
 .ts-btn {
@@ -267,7 +240,6 @@
 
 @media (max-width: 768px) {
 	.ts-copy {
-		min-height: var(--ctl-h-touch);
 		padding: 8px 16px;
 	}
 }
@@ -277,7 +249,6 @@
 @media (max-width: 768px), (max-height: 500px) and (max-width: 950px) {
 	.ts-body {
 		padding: 12px;
-		gap: var(--sp-3);
 	}
 
 	.ts-grid-hd,
@@ -296,16 +267,7 @@
 	}
 
 	.ts-input {
-		height: 34px;
-		font-size: 16px; /* prevent iOS zoom */
 		padding: var(--sp-1) var(--ctl-pad-x-md);
-	}
-
-	/* A row action wants a larger target on a touch screen, but that is still a
-	   step off the scale, not a number. --ctl-h so .ctl-icon squares off it. */
-	.ts-remove {
-		--ctl-h: var(--ctl-h-md);
-		height: var(--ctl-h-md);
 	}
 
 	/* As tall as the fields beside it, so the four small labels line up. */
@@ -370,5 +332,4 @@
 
 .ts-page .result-card-note {
 	margin-top: 0;
-	color: var(--text-muted);
 }
