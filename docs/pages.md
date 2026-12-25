@@ -517,6 +517,10 @@ the product's rate. All figures come from `utils/take-off.js`; the page and
   round again (20.25 m² read 20.3 on screen, 12.5 mm read 13).
   A figure somebody typed (a length, a corner, the bag weight) prints as
   typed, never rounded: a 12.5 kg bag is not 13.
+- **A figure still waiting for a field is a dash**, never 0, and the result
+  card says what to enter (its phone bar shows the dash alone). The model says
+  which are known (`known`), from the fields and not from the rounded figures:
+  0.0036 m² reads 0.00 and still takes a bag.
 - **Bags round up with a tolerance** (`EPS` in `take-off.js`), as Gypsum's
   sheets do: 10 m² × 10 mm × 2.2 kg is 220.00000000000003 kg in floating
   point, and a plain ceiling bought 12 bags for a pour that fills 11.

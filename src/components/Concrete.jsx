@@ -127,7 +127,9 @@ export function SheetConcrete() {
 
   /* Shown as the model rounded them, the same figures the printed sheet
      states: area to 2 decimals, thickness and fall to 1. */
-  const { area, thickness, volume, mass, bags } = takeOff;
+  const { area, thickness, volume, mass, bags, known } = takeOff;
+  /* A figure still waiting for a field is a dash, as on Pipe Wrap. */
+  const shown = (name, text) => (known[name] ? text : "—");
 
   // ── Render ─────────────────────────────────────────────────────────────────
 
@@ -162,7 +164,7 @@ export function SheetConcrete() {
                             {num("lenMm", "Length (mm)", 1, "input-slf-len")}
                             {num("widMm", "Width (mm)", 1, "input-slf-wid")}
                           </div>
-                          <Row label="Calculated area" value={area.fromDims.toFixed(2)} unit="m²" />
+                          <Row label="Calculated area" value={shown("area", area.fromDims.toFixed(2))} unit="m²" />
                         </Stack>
                       )}
                     </div>
@@ -235,14 +237,14 @@ export function SheetConcrete() {
               </div>
               <div className="section-body">
                 <Stack className="section-pad" gap={1}>
-                  <Row label="Floor area" value={area.value.toFixed(2)} unit="m²" />
-                  <Row label="Avg thickness" value={String(thickness.average)} unit="mm" />
+                  <Row label="Floor area" value={shown("area", area.value.toFixed(2))} unit="m²" />
+                  <Row label="Avg thickness" value={shown("thickness", String(thickness.average))} unit="mm" />
                   {thickness.difference !== null && (
                     <Row label="Height difference" value={String(thickness.difference)} unit="mm" />
                   )}
-                  <Row label="Volume" value={volume.toFixed(3)} unit="m³" />
-                  <Row label="Total mix mass" value={mass.toFixed(1)} unit="kg" />
-                  <Row label="Exact bags calculated" value={bags.exact.toFixed(2)} unit="pcs" />
+                  <Row label="Volume" value={shown("volume", volume.toFixed(3))} unit="m³" />
+                  <Row label="Total mix mass" value={shown("mass", mass.toFixed(1))} unit="kg" />
+                  <Row label="Exact bags calculated" value={shown("bags", bags.exact.toFixed(2))} unit="pcs" />
 
                   <div className="pw-formula-wrap pw-formula-wrap--lead">
                     <span className="pw-formula-text">
@@ -287,11 +289,11 @@ export function SheetConcrete() {
               <div className="result-card-primary">
               <span className="result-card-title">Bags Needed</span>
               <span className="result-card-value">
-                {bags.toBuy}
-                <span className="result-card-unit">pcs</span>
+                {known.bags ? <>{bags.toBuy}<span className="result-card-unit">pcs</span></> : "—"}
               </span>
               <span className="result-card-note">
-                exact: {bags.exact.toFixed(2)} pcs
+                {known.bags ? `exact: ${bags.exact.toFixed(2)} pcs`
+                  : known.volume ? "Enter consumption and bag weight." : "Enter area and thickness."}
               </span>
 
               </div>

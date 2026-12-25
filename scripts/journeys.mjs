@@ -173,6 +173,7 @@ try {
   const phone = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
   const touchPage = await phone.newPage();
   await touchPage.goto(`${base}/#concrete`);
+  check(await touchPage.locator(".result-card-value").first().innerText() === "—", "An empty Concrete form shows a dash in the phone's result bar, not 0 bags");
   await touchPage.getByRole("button", { name: "Open menu", exact: true }).tap();
   check(await touchPage.getByRole("button", { name: "Close menu", exact: true }).getAttribute("aria-expanded") === "true", "Touch opens mobile navigation");
   await touchPage.getByRole("button", { name: "Pattern Layouts", exact: true }).tap();

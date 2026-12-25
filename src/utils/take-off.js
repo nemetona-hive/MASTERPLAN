@@ -119,6 +119,15 @@ export function buildTakeOff(fields) {
        which is a real answer even with no product chosen — somebody ordering
        ready-mix wants the m³ and nothing else on this page. */
     ready,
+    /* Which figures the fields are enough for, so the page can show a dash
+       rather than a 0 nobody worked out. */
+    known: {
+      area: areaReady,
+      thickness: thicknessReady,
+      volume: volume > 0,
+      mass: mass > 0,
+      bags: exact > 0
+    },
 
     area: {
       value: round(area, 2),

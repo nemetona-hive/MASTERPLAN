@@ -141,3 +141,18 @@ describe("rounding a half", () => {
     expect(t.thickness.average).toBe(92.8);
   });
 });
+
+describe("which figures are known", () => {
+  it("goes by the fields, not by a figure that rounds to 0", () => {
+    // 60 × 60 mm is 0.0036 m², which reads 0.00, and still takes a bag.
+    const t = buildTakeOff(fields({ areaMode: "dims", lenMm: 60, widMm: 60, rate: 2, bagKg: 25 }));
+    expect(t.area.value).toBe(0);
+    expect(t.bags.toBuy).toBe(1);
+    expect(t.known).toEqual({ area: true, thickness: true, volume: true, mass: true, bags: true });
+  });
+  it("needs every field a figure is worked out from", () => {
+    expect(buildTakeOff(fields({ bagKg: "" })).known).toMatchObject({ mass: true, bags: false });
+    expect(buildTakeOff(fields({ rate: "" })).known).toMatchObject({ volume: true, mass: false, bags: false });
+    expect(buildTakeOff(fields({ avgH: "" })).known).toMatchObject({ area: true, thickness: false, volume: false, bags: false });
+  });
+});

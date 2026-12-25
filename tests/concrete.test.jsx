@@ -152,7 +152,7 @@ describe("the concrete page", () => {
         "input-slf-rate", "input-slf-bagkg", "input-slf-bagprice"]) {
         expect(field(id).value, id).toBe("");
       }
-      expect(bags()).toContain("0");
+      expect(bags()).toBe("—");
     });
   });
 
@@ -200,5 +200,27 @@ describe("the concrete page", () => {
     expect(drafts.hasEdits(() => true)).toBe(false);
     type("input-slf-area", 20);
     expect(drafts.hasEdits(() => true)).toBe(true);
+  });
+
+  it("shows a dash, and what to enter, for a figure nobody can know yet", () => {
+    render(<SheetConcrete />);
+    const row = label => [...document.querySelectorAll(".data-row")]
+      .find(r => r.querySelector(".data-row-lbl")?.textContent === label).querySelector(".data-row-val").textContent;
+    const rows = () => ["Floor area", "Avg thickness", "Volume", "Total mix mass", "Exact bags calculated"].map(row);
+    expect(bags()).toBe("—");
+    expect(note()).toBe("Enter area and thickness.");
+    expect(rows()).toEqual(["—", "—", "—", "—", "—"]);
+    type("input-slf-area", 20);
+    type("input-slf-havg", 10);
+    expect(bags()).toBe("—");
+    expect(note()).toBe("Enter consumption and bag weight.");
+    expect(rows()).toEqual(["20.00", "10", "0.200", "—", "—"]);
+    type("input-slf-rate", 2);
+    expect(rows()).toEqual(["20.00", "10", "0.200", "400.0", "—"]);
+    type("input-slf-bagkg", 25);
+    expect(bags()).toContain("16");
+    expect(note()).toBe("exact: 16.00 pcs");
+    click("Dimensions");
+    expect(row("Calculated area")).toBe("—");
   });
 });
