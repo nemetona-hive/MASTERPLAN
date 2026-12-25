@@ -76,7 +76,12 @@ const pairsToTest = [
   // The solid-active tier: a label drawn ON the active plate. The plate flips
   // in kind between light and dark themes, so a new theme that forgets it, or
   // picks a fill its label cannot sit on, fails here rather than on screen.
-  { fg: "--btn-active-fg", bg: "--btn-active-bg", target: 4.5 }
+  { fg: "--btn-active-fg", bg: "--btn-active-bg", target: 4.5 },
+  // A piece's length, 12px on the piece it names in a layout drawing.
+  { fg: "--viz-ink", bg: "--sys-s1", target: 4.5 },
+  { fg: "--viz-ink", bg: "--sys-s4", target: 4.5 },
+  { fg: "--viz-ink", bg: "--viz-cut", target: 4.5 },
+  { fg: "--viz-offcut-ink", bg: "--viz-offcut", target: 4.5 }
 ];
 
 let failed = false;

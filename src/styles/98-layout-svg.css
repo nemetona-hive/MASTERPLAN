@@ -203,11 +203,14 @@
 
 .layout-svg-label {
   pointer-events: none;
-  fill: var(--color-white);
+  fill: var(--viz-ink);
   font-family: var(--mono);
   font-size: 67px;
   font-weight: var(--fw-semi);
 }
+
+/* An offcut is the one piece whose shade is not the others' in every theme. */
+.layout-svg-seg.color-offcut ~ .layout-svg-label { fill: var(--viz-offcut-ink); }
 
 .layout-svg-row-label {
   pointer-events: none;

@@ -45,6 +45,8 @@ html, body, #root {
 	--viz-offcut: #6f7a82;
 	--viz-edge: #d4c07a;
 	--viz-carry: #c49830;
+	--viz-ink: #08090a;
+	--viz-offcut-ink: #08090a;
 
 	--btn-active-bg: #b3a684;
 	--btn-active-fg: #161718;
@@ -4822,11 +4824,13 @@ input[type="range"]:focus-visible {
 
 .layout-svg-label {
   pointer-events: none;
-  fill: var(--color-white);
+  fill: var(--viz-ink);
   font-family: var(--mono);
   font-size: 67px;
   font-weight: var(--fw-semi);
 }
+
+.layout-svg-seg.color-offcut ~ .layout-svg-label { fill: var(--viz-offcut-ink); }
 
 .layout-svg-row-label {
   pointer-events: none;

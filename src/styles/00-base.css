@@ -54,6 +54,8 @@ html, body, #root {
 	--viz-offcut: #6f7a82;
 	--viz-edge: #d4c07a;
 	--viz-carry: #c49830;
+	--viz-ink: #08090a;
+	--viz-offcut-ink: #08090a;
 
 	/* ── The control system ────────────────────────────────────────────────────
 	 * Every interactive control composes from these rather than inventing its

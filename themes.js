@@ -46,6 +46,9 @@ const THEMES = {
       '--viz-offcut': '#6f7a82',
       '--viz-edge': '#d4c07a',
       '--viz-carry': '#c49830',
+      // The piece's length written on it: on an offcut, and on every other piece.
+      '--viz-ink': '#08090a',
+      '--viz-offcut-ink': '#08090a',
     }
   },
   verdant: {
@@ -87,6 +90,8 @@ const THEMES = {
       '--viz-offcut':    '#d1ded7',
       '--viz-edge':      '#b69d5a',
       '--viz-carry':     '#d4a25c',
+      '--viz-ink':       '#ffffff',
+      '--viz-offcut-ink': '#191d1b',
       // Shared section accent; MASTERPLAN's system and visualisation tokens
       // above remain app-specific.
       '--opus-section':  '#31648c',

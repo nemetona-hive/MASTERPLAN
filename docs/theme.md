@@ -177,6 +177,15 @@ Defined in `themes.js` (loaded as global, not inside `src/`).
   between light and dark, so it cannot be derived. The gate is 4.5:1 for any
   colour a word is drawn in, 3:1 for one that only draws a mark
 
+### Numbers on a layout's pieces
+
+A piece's length is 12 px text on the piece's own colour, so it has its own
+tokens rather than `--text`: `--viz-ink` on whole, cut and long pieces,
+`--viz-offcut-ink` on offcuts, which are pale in verdant where the others are
+dark (the user's choice, 2026-12-25; `--text` measured 2.0 to 2.4 on whole
+pieces in both themes). `npm run theme:check` holds each to 4.5:1 on its piece,
+so a new theme, or a new piece colour, sets them together.
+
 ### The header actions cluster
 
 `.header-actions` is one cluster pinned to the right of `app-head`, holding

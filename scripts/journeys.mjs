@@ -343,6 +343,36 @@ try {
     await numbers.close();
   }
 
+  /* Each number takes the ink made for the piece under it. theme:check holds
+     the token pairs; this sees that the right pair is painted. */
+  const inkPage = await browser.newPage();
+  await inkPage.goto(`${base}/#pattern-layout`);
+  for (const [id, value] of [["PLa", 600], ["PPi", 2500], ["W", 8000], ["H", 3000]]) {
+    await inkPage.locator(`#input-${id}`).fill(String(value));
+    await inkPage.locator(`#input-${id}`).press("Tab");
+  }
+  if (!await inkPage.locator("#panel-s2.sys-block-open").count()) await inkPage.locator("#panel-s2 .sys-disclosure").click();
+  await inkPage.locator("#panel-s2 .layout-svg-label.is-fixed").first().waitFor();
+  for (const theme of ["graphite", "verdant"]) {
+    await inkPage.evaluate(name => window.eval(`applyTheme("${name}")`), theme);
+    await inkPage.waitForTimeout(50);
+    const ratios = await inkPage.evaluate(() => {
+      const lum = color => color.match(/\d+/g).slice(0, 3).map(v => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; })
+        .reduce((sum, v, i) => sum + v * [0.2126, 0.7152, 0.0722][i], 0);
+      const worst = {};
+      for (const label of document.querySelectorAll("#panel-s2 .layout-svg-label")) {
+        const piece = label.closest(".viz-seg").querySelector(".layout-svg-seg");
+        const [a, b] = [label, piece].map(el => lum(getComputedStyle(el).fill)).sort((x, y) => y - x);
+        const kind = piece.classList[1];
+        worst[kind] = Math.min(worst[kind] ?? Infinity, (a + 0.05) / (b + 0.05));
+      }
+      return worst;
+    });
+    check(Object.keys(ratios).length === 3 && Object.values(ratios).every(r => r >= 4.5),
+      `Piece numbers read against whole, cut and offcut pieces in ${theme}: ${JSON.stringify(ratios)}`);
+  }
+  await inkPage.close();
+
   /* Whether the best layout has been opened is kept in App, so that leaving
      the page does not reopen one the user closed. Opening a project is a new
      job, and still has to open its best. Stubbed as above. */
