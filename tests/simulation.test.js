@@ -407,6 +407,21 @@ describe("computeS3", () => {
     expect(separate.meta).toMatchObject({ horizontalGap: 30, verticalGap: 40 });
   });
 
+  it.each([["straight", computeS1], ["long-short", computeS4]])("puts the horizontal gap side by side in both directions (%s)", (_, compute) => {
+    // Named by the wall, not by the run: in vertical the columns stand side by
+    // side, so horizontal is the space between columns.
+    const job = { ...sheet, W: 2500, H: 2500, PPi: 1000, PLa: 600, s4Long: 1000, separateGaps: true, horizontalGap: 10, verticalGap: 0 };
+    const across = compute({ ...job, direction: "H" });
+    expect(countSegs(across.rows, "joint")).toBeGreaterThan(0);
+    expect(across.rows.some(row => row.jointAfter > 0)).toBe(false);
+    const down = compute({ ...job, direction: "V" });
+    expect(countSegs(down.rows, "joint")).toBe(0);
+    expect(down.rows.slice(0, -1).every(row => row.jointAfter === 10)).toBe(true);
+    const total = label => down.summaryRows.find(row => row.label === label).value;
+    expect(total("Horizontal joints total")).toBe(`${(down.rows.length - 1) * 10}.0`);
+    expect(total("Vertical joints total")).toBe("0.0");
+  });
+
   it("keeps the straight-layout offcut chain when joints are enabled", () => {
     const result = computeS1({ ...sheet, W: 4600, H: 600, PPi: 600, PLa: 300, gap: 2 });
     const [firstRow, secondRow] = result.rows;

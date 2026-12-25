@@ -439,19 +439,23 @@ function computeRows(sh, sys, offset = 0) {
   if (longShort && s4Long > PPi) return invalidLayoutResult("Long piece cannot exceed the stock length.");
   const isV = sh.direction === "V";
   const [simW, simH] = isV ? [H, W] : [W, H];
+  // Named by the surface: horizontal is side by side, whichever way rows run.
+  const [along, across] = isV ? [vertical, horizontal] : [horizontal, vertical];
   const step = longShort ? s4Long : PPi;
   if (exceedsLayoutBudget(simW, simH, step, PLa)) return cappedLayoutResult();
   const mirror = (sh.patternStart || (isV ? "bottom" : "left")) === (isV ? "bottom" : "right");
-  const rowDefs = rowHeights(simH, PLa, vertical);
+  const rowDefs = rowHeights(simH, PLa, across);
   const rows = longShort
-    ? layLongShortRows(simW, rowDefs, s4Long, horizontal, mirror)
-    : layStandardRows(simW, rowDefs, PPi, offset, minJ, sys, horizontal, startOff, mirror);
+    ? layLongShortRows(simW, rowDefs, s4Long, along, mirror)
+    : layStandardRows(simW, rowDefs, PPi, offset, minJ, sys, along, startOff, mirror);
   const stockPlan = longShort ? allocateS4Stock(rows, PPi) : buildStockPlan(rows, PPi);
   const ripped = findRippedRows(rows, PLa);
   const [full, cut, offcut] = ["full", "cut", "offcut"].map(type => countSegs(rows, type));
   const hasJoints = horizontal > 0 || vertical > 0;
+  const alongTotal = countSegs(rows, "joint") * along;
+  const acrossTotal = rows.reduce((n, row) => n + row.jointAfter, 0);
   const L = longShort ? SUMMARY_LABELS.s4 : SUMMARY_LABELS.s1s2s3;
-  const { short } = longShort ? longShortRow(simW, s4Long, horizontal) : {};
+  const { short } = longShort ? longShortRow(simW, s4Long, along) : {};
   return {
     status: "ready", valid: true, rows, stockPlan, ripped,
     stats: { full, cut, total: full + cut, stockPanels: stockPlan.panelsToBuy },
@@ -473,9 +477,9 @@ function computeRows(sh, sys, offset = 0) {
       ...rippedSummaryRows(ripped),
       ...(hasJoints ? [
         ["Horizontal joint gap", horizontal],
-        ["Horizontal joints total", countSegs(rows, "joint") * horizontal],
+        ["Horizontal joints total", isV ? acrossTotal : alongTotal],
         ["Vertical joint gap", vertical],
-        ["Vertical joints total", rows.reduce((n, row) => n + row.jointAfter, 0)]
+        ["Vertical joints total", isV ? alongTotal : acrossTotal]
       ].map(([label, value]) => ({ label, value: fmt.decimal(value), unit: "mm", hoverType: "joint" })) : [])
     ],
     meta: { visualization: "rows", palClasses: PAL_CLASSES.s1, s4: longShort, useS4Colors: longShort && s4Long !== PPi, s4Long,

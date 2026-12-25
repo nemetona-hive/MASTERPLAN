@@ -93,10 +93,13 @@ Best layout = fewest stock panels to buy among valid results.
 
 Pattern layouts have one shared **Gap** by default. Choosing **Separate** reveals
 horizontal and vertical values; hidden directional values do not affect the
-calculation. A joint consumes surface space between adjacent pieces, including
+calculation. They are named by the surface, not by the run: horizontal is the
+space side by side in both directions, so between pieces in a row, and between
+columns when the layout is vertical (the user's choice, 2026-12-25). A joint consumes surface space between adjacent pieces, including
 between rows or columns, but is not a material piece.
-Straight, Shifted and Stepped retain the source ID of an offcut carried into the next row
-when joints are present, so both the preview and the cut list keep that chain.
+Straight, Shifted and Stepped retain the source ID of an offcut carried into the
+next row when joints are present, so both the preview and the cut list keep that
+chain.
 
 ### Minimum usable length
 
