@@ -39,6 +39,7 @@ describe("the pipe wrap calculator", () => {
   it("explains a zero result when the gap is longer than the wrap", () => {
     render(<PipeWrapCalculator />);
     set("input-pipeDiam", 10);
+    set("input-matThick", 0);
     fireEvent.click(screen.getByText("Adjustments"));
     set("input-gap-val", 200);
     expect(totalMm()).toBe(0);
@@ -63,9 +64,10 @@ describe("the pipe wrap calculator", () => {
     expect(totalMm()).not.toBeCloseTo(circumference(100, 0), 1);
   });
 
-  it("is just the circumference with no material thickness", () => {
+  it("is just the circumference with a material thickness of 0", () => {
     render(<PipeWrapCalculator />);
     set("input-pipeDiam", 100);
+    set("input-matThick", 0);
     expect(totalMm()).toBeCloseTo(Math.PI * 100, 1);
   });
 
@@ -113,6 +115,7 @@ describe("the pipe wrap calculator", () => {
       // than a zero one.
       render(<PipeWrapCalculator />);
       set("input-pipeDiam", 10);
+      set("input-matThick", 0);
       open();
       set("input-gap-val", 200);
       expect(totalMm()).toBe(0);
@@ -156,6 +159,7 @@ describe("the pipe wrap calculator", () => {
   it("stores the slider's value as a number, as the field does", () => {
     render(<PipeWrapCalculator />);
     set("input-pipeDiam", 100);
+    set("input-matThick", 0);
     fireEvent.click(screen.getByText("Adjustments"));
     fireEvent.click(document.querySelector(".range-lock-btn"));
     fireEvent.change(document.getElementById("input-overlap"), { target: { value: "50" } });
@@ -170,6 +174,7 @@ describe("the pipe wrap calculator", () => {
       render(<PipeWrapCalculator />);
       expect(document.querySelector(".pw-diag-svg")).toBeNull();
       set("input-pipeDiam", 100);
+      set("input-matThick", 0);
       expect(document.querySelector(".pw-diag-svg")).toBeTruthy();
     });
 
@@ -187,6 +192,7 @@ describe("the pipe wrap calculator", () => {
     it("fills the frame with a thin pipe, and labels it under the ring when it is small inside", () => {
       render(<PipeWrapCalculator />);
       set("input-pipeDiam", 20);
+      set("input-matThick", 0);
       expect(texts().some(t => t.textContent === "pipe")).toBe(true);
       set("input-matThick", 50);
       expect(texts().some(t => t.textContent === "pipe Ø20mm")).toBe(true);
@@ -221,6 +227,7 @@ describe("the pipe wrap calculator", () => {
     // nobody divides by ten in their head at the wrong moment.
     render(<PipeWrapCalculator />);
     set("input-pipeDiam", 100);
+    set("input-matThick", 0);
     const expected = Math.PI * 100;
     expect(card().textContent).toContain(`${(expected / 10).toFixed(1)} cm`);
     expect(card().textContent).toContain(`${expected.toFixed(1)} mm`);
@@ -271,5 +278,17 @@ describe("the pipe wrap calculator", () => {
     expect(document.getElementById("input-pipeDiam").value).toBe("");
     expect(document.getElementById("input-overlap-val").value).toBe("");
     expect(screen.queryByText("Enter a valid decimal number.")).toBeNull();
+  });
+
+  it("gives no length before the thickness is in, or when it cannot be read", () => {
+    render(<PipeWrapCalculator />);
+    set("input-pipeDiam", 110);
+    expect(card().textContent).toContain("Enter the material thickness.");
+    expect(card().textContent).not.toMatch(/\d\s*cm/);
+    expect(document.querySelector(".pw-diag-svg")).toBeNull();
+    set("input-matThick", "1.2.3");
+    expect(card().textContent).toContain("Enter the material thickness.");
+    set("input-matThick", 0);
+    expect(totalMm()).toBeCloseTo(Math.PI * 110, 1);
   });
 });

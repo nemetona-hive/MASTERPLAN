@@ -23,16 +23,24 @@ describe("the pipe wrap model", () => {
   });
 
   it("never asks for a negative length, and says why", () => {
-    const w = buildPipeWrap({ pipeDiam: 10, gap: 200 });
+    const w = buildPipeWrap({ pipeDiam: 10, matThick: 0, gap: 200 });
     expect(w.total).toBe(0);
     expect(w.gapTooLong).toBe(true);
   });
 
   it("draws the gap and overlap as their share of one turn, never more", () => {
-    const quarter = buildPipeWrap({ pipeDiam: 100, overlap: Math.PI * 100 / 4 });
+    const quarter = buildPipeWrap({ pipeDiam: 100, matThick: 0, overlap: Math.PI * 100 / 4 });
     expect(quarter.angles.overlap).toBeCloseTo(Math.PI / 2, 9);
     // 150 mm of overlap on a 62.8 mm wrap is the whole ring, not 2.4 turns.
-    const long = buildPipeWrap({ pipeDiam: 20, overlap: 150, gap: 40 });
+    const long = buildPipeWrap({ pipeDiam: 20, matThick: 0, overlap: 150, gap: 40 });
     expect(long.angles.gap + long.angles.overlap).toBeCloseTo(Math.PI * 2, 9);
+  });
+
+  it("needs both sizes, and names the one to enter; 0 is a thickness", () => {
+    const missing = values => buildPipeWrap(values).missing;
+    expect(missing({ pipeDiam: "", matThick: 30 })).toBe("Enter the pipe outer diameter.");
+    expect(missing({ pipeDiam: 110, matThick: "" })).toBe("Enter the material thickness.");
+    expect(missing({ pipeDiam: 110, matThick: "1.2.3" })).toBe("Enter the material thickness.");
+    expect(buildPipeWrap({ pipeDiam: 110, matThick: "0" })).toMatchObject({ ready: true, missing: "", outer: 110 });
   });
 });

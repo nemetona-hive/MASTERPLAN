@@ -557,9 +557,12 @@ Wrap length round an insulated pipe: π × (pipe Ø + 2 × thickness), plus an
 overlap, less a gap. The figures come from `utils/pipe-wrap.js`
 (`buildPipeWrap`), which the page and its diagram both read; it takes typed
 text or numbers alike, and the page stores numbers only (the sliders included).
+No length shows before both sizes are in: a pipe alone gave one that came up
+short by 2·π·thickness. The card names the missing one (`wrap.missing`); a
+thickness of 0 is an answer and gives the bare circumference.
 
-- **The diagram** (`WrapDiagram` in the page) is drawn only once there is a
-  pipe: before that every figure in it would be a zero nobody entered. The
+- **The diagram** (`WrapDiagram` in the page) is drawn only once both
+  sizes are in: before that its figures would be ones nobody entered. The
   outer ring always fills the frame and the pipe is drawn in proportion
   inside it, never above 80% of the ring (`PIPE_MAX`), so thin material still
   shows as a band and its gap and overlap are visible. A pipe drawn too small

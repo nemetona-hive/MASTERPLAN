@@ -23,9 +23,13 @@ const TURN = Math.PI * 2;
 
 export function buildPipeWrap({ pipeDiam, matThick, overlap, gap }) {
   const d = measure(pipeDiam), t = measure(matThick), o = measure(overlap), g = measure(gap);
-  /* Without a pipe there is nothing to wrap: an overlap alone must not read as
-     a length to cut. */
-  const ready = d > 0;
+  /* No length before both sizes are in. An overlap alone is not a length to
+     cut, and a pipe alone would be one that comes up short by 2·π·t. No
+     thickness is a thing to say: 0. */
+  const thickness = parseMeasurement(matThick);
+  const missing = !(d > 0) ? "Enter the pipe outer diameter."
+    : thickness === null || !(thickness >= 0) ? "Enter the material thickness." : "";
+  const ready = !missing;
   const outer = d + 2 * t;
   const base = Math.PI * outer;
   const raw = base + o - g;
@@ -39,7 +43,7 @@ export function buildPipeWrap({ pipeDiam, matThick, overlap, gap }) {
   const overlapAngle = Math.min(TURN - gapAngle, share(o));
 
   return {
-    ready,
+    ready, missing,
     pipe: d, thickness: t, overlap: o, gap: g,
     outer: ready ? outer : 0,
     base: ready ? base : 0,

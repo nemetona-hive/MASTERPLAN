@@ -36,8 +36,8 @@ function Wedge({ start, span, className }) {
   return <path d={`M ${CX} ${CY} L ${at(start)} A ${RING} ${RING} 0 ${large} 1 ${at(start + span)} Z`} className={className} />;
 }
 
-/* The wrap drawn round its pipe, with the sum beside it. Drawn only once there
-   is a pipe: before that every figure in it would be a zero nobody entered. */
+/* The wrap drawn round its pipe, with the sum beside it. Drawn only once both
+   sizes are in: before that every figure in it would be a zero nobody entered. */
 function WrapDiagram({ wrap }) {
   const { pipe: d, thickness: t, overlap: o, gap: g, base, total, angles } = wrap;
   /* The outer ring always fills the frame, and the pipe is drawn in
@@ -268,7 +268,7 @@ export function PipeWrapCalculator() {
               <span className="result-card-value">{ready ? `${(total / 10).toFixed(1)} cm` : dash}</span>
               </div>
               <span className="result-card-detail">
-                {ready ? `${total.toFixed(1)} mm` : "Enter the pipe outer diameter."}
+                {ready ? `${total.toFixed(1)} mm` : wrap.missing}
               </span>
               {wrap.gapTooLong && (
                 <span role="status" className="input-error">The gap is longer than the wrap, so nothing is left to cut.</span>
