@@ -399,7 +399,7 @@ const SUMMARY_LABELS = {
   s0: {
     fullPanels: "Number of full panels",
     edgeWidth: "Edge piece width",
-    cutEdge: "Cut edge panels",
+    cutEdge: "Cut edge pieces",
     totalToBuy: "TOTAL panels to buy",
     gap: "Gap between pieces",
     gapTotal: "Total joint gap",

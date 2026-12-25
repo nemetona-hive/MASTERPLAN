@@ -374,20 +374,24 @@ function computeS0(state) {
     ...edge(edgeWidth)
   ];
   const cut = segs.length - full;
+  // Both edge pieces come out of one panel when they fit in it: the left one
+  // keeps the panel's right side and the right one its left.
+  const oneCut = cut === 2 && segs[0].w + segs.at(-1).w <= panelWidth + MIN_PIECE_EPS;
+  const stockPanels = segs.length - (oneCut ? 1 : 0);
   const gapCount = segs.length - 1;
   const L = SUMMARY_LABELS.s0;
   const mm = (label, value, more) => ({ label, value: fmt.decimal(value), unit: "mm", ...more });
   return {
     status: "ready", valid: true,
     rows: [{ segs }],
-    stats: { full, cut, total: segs.length },
+    stats: { full, cut, total: segs.length, stockPanels },
     summaryRows: [
       ...(firstPieceWidth ? [mm("First piece width", firstPieceWidth, { hi: true, hoverType: "first" })] : []),
       { label: L.fullPanels, value: full, unit: "pcs", hi: true, hoverType: "full" },
       oneFullEdge ? mm("Last piece width", edgeWidth, { hi: true, hoverType: edgeWidth > 0 ? "last" : undefined })
         : mm(L.edgeWidth, edgeWidth, { hi: true, hoverType: "edge" }),
       { label: L.cutEdge, value: String(cut), unit: "pcs", hoverType: "edge" },
-      { label: L.totalToBuy, value: segs.length, unit: "pcs", hi: true },
+      { label: L.totalToBuy, value: stockPanels, unit: "pcs", hi: true },
       mm(L.gap, gap),
       mm(L.gapTotal, gapCount * gap),
       { label: L.layoutLength, value: roundMm(roomWidth - roomGap), unit: "mm" },

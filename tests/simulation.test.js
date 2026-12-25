@@ -613,11 +613,32 @@ describe("computeS0, sizes that used to go wrong", () => {
 
   it("fits whole panels exactly when sizes have decimals", () => {
     for (const [W, n, P, gap] of [[300.3, 3, 100.1, 0], [500.5, 5, 100.1, 0], [1202.3, 12, 100.1, 0.1], [508.5, 5, 100.1, 2]]) {
-      expect(run(W, P, gap, { oneFullEdge: true }).stats).toEqual({ full: n, cut: 0, total: n });
+      expect(run(W, P, gap, { oneFullEdge: true }).stats).toMatchObject({ full: n, cut: 0, total: n });
     }
   });
 
   it("counts a first piece as wide as the panel as a whole panel", () => {
-    expect(run(4000, 600, 3, { oneFullEdge: true, customFirstPieceWidth: 600 }).stats).toEqual({ full: 6, cut: 1, total: 7 });
+    expect(run(4000, 600, 3, { oneFullEdge: true, customFirstPieceWidth: 600 }).stats).toMatchObject({ full: 6, cut: 1, total: 7 });
+  });
+});
+
+describe("computeS0, panels to buy", () => {
+  const run = (roomWidth, panelWidth, gap, more) => computeS0({ roomWidth, panelWidth, gap, ...more });
+  const toBuy = r => r.summaryRows.find(row => row.label === SUMMARY_LABELS.s0.totalToBuy).value;
+
+  it("takes both edge pieces from one panel when they fit in it", () => {
+    // Two edges of 619 out of 1250.
+    const r = run(5000, 1250, 3);
+    expect(r.stats).toMatchObject({ full: 3, cut: 2, total: 5, stockPanels: 4 });
+    expect(toBuy(r)).toBe(4);
+    // Two of 155.5 do not come out of 300.
+    expect(run(3333, 300, 2).stats).toMatchObject({ full: 10, cut: 2, stockPanels: 12 });
+  });
+
+  it("does the same for a cut first piece and a last piece", () => {
+    const asym = customFirstPieceWidth => run(4000, 600, 3, { oneFullEdge: true, customFirstPieceWidth });
+    // 250 and 129 share a panel; 500 and 482 cannot.
+    expect(asym(250).stats).toMatchObject({ full: 6, cut: 2, stockPanels: 7 });
+    expect(asym(500).stats).toMatchObject({ full: 5, cut: 2, stockPanels: 7 });
   });
 });

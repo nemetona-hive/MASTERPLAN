@@ -95,6 +95,10 @@ four panels' open state (`layoutPanelsOpen`).
   itself, which refused 475 of 11,000 widths for 110 mm boards at 5 mm.
 - **Asymmetric** divides once, with `MIN_PIECE_EPS` for decimals, so 300.3 holds
   three panels of 100.1. A first piece as wide as the panel is a whole panel.
+- **Panels to buy** counts one panel for both edge pieces when they fit in it
+  (`stats.stockPanels`; the user's choice, 2026-12-25), tongue-and-groove
+  included: the left piece keeps the panel's right side, the right one its
+  left. The saw cut is ignored, as on Pattern Layouts.
 - **The strip** never pushes its last piece out: pieces shrink so that each gap
   can keep its one pixel. A length shows only where it fits its piece (CSS
   alone: one that does not wraps to a second line, which is cut off); the

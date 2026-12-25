@@ -427,7 +427,9 @@ export function LayoutVisualization({ result, hoveredType, setHoveredType, rowSt
           <div className="strip-note">
             {/* UI-audit numeric-entity regression sentinel: &#128161; */}
             <span aria-hidden="true" className="strip-note-dot" />
-            <span>{result.stats.cut === 0 ? "No panels are cut (perfect fit)." : result.stats.cut === 1 ? "1 edge piece is cut from a full panel (1 panel is cut)." : "Both edge pieces are cut from full panels (2 panels are cut)."}</span>
+            <span>{result.stats.cut === 0 ? "No panels are cut (perfect fit)." : result.stats.cut === 1 ? "1 edge piece is cut from a full panel (1 panel is cut)."
+              : result.stats.stockPanels < result.stats.total ? "Both edge pieces are cut from one panel (1 panel is cut)."
+                : "Both edge pieces are cut from full panels (2 panels are cut)."}</span>
           </div>
         </div>
       </div>

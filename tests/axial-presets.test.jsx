@@ -88,3 +88,16 @@ describe("axial alignment strip", () => {
     expect(over("Last piece width")).toEqual([14]);
   });
 });
+
+describe("axial alignment's count", () => {
+  it("says the same number of panels in its heading, summary and note", () => {
+    const show = sym => { cleanup(); render(<SheetSymmetricLayout sym={{ ...DEFAULT_SYM, ...sym }} setSym={() => {}} />); };
+    const says = () => [document.querySelector(".sys-head-count").textContent,
+      screen.getByText("TOTAL panels to buy").parentElement.querySelector(".data-row-val").textContent,
+      document.querySelector(".strip-note").textContent];
+    show({ roomWidth: 5000, panelWidth: 1250, gap: 3 });
+    expect(says()).toEqual(["4 pcs", "4", "Both edge pieces are cut from one panel (1 panel is cut)."]);
+    show({ roomWidth: 3333, panelWidth: 300, gap: 2 });
+    expect(says()).toEqual(["12 pcs", "12", "Both edge pieces are cut from full panels (2 panels are cut)."]);
+  });
+});
