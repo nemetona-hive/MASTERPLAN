@@ -424,6 +424,8 @@ html, .nav, .data-control, .data-preview, .page-scroll {
 	transform: none;
 	animation: nav-flame-sweep var(--flame-speed) linear infinite;
 
+	animation-play-state: paused;
+
 	opacity: 0;
 	transition: opacity 0.25s ease;
 }
@@ -437,6 +439,7 @@ html, .nav, .data-control, .data-preview, .page-scroll {
 .nav-collapsed .nav-btn.active::after,
 .nav-collapsed .nav-home-btn.active::after {
 	opacity: 1;
+	animation-play-state: running;
 }
 
 .nav:hover .nav-btn.active,
@@ -3003,12 +3006,11 @@ input[type="range"]:focus-visible {
 }
 
 .home-card::before {
-	--home-line-tile: 200%;
 	content: "";
 	position: absolute;
 	top: 0;
 	left: 0;
-	right: 0;
+	width: 300%;
 	height: 2px;
 	background: linear-gradient(
 		90deg,
@@ -3018,14 +3020,13 @@ input[type="range"]:focus-visible {
 		color-mix(in srgb, var(--color-blue) 58%, transparent) 71%,
 		color-mix(in srgb, var(--color-blue) 16%, transparent) 100%
 	);
-	background-size: var(--home-line-tile) 100%;
-	background-repeat: repeat;
+	background-size: calc(200% / 3) 100%;
 	animation: home-line-drift 7s linear infinite;
 	animation-delay: var(--line-delay, 0s);
-	transition: background 0.2s ease, opacity 0.3s ease;
+	transition: opacity 0.3s ease;
 }
 
-@keyframes home-line-drift { from { background-position: 0 0; } to { background-position: -200% 0; } }
+@keyframes home-line-drift { from { transform: translateX(calc(-200% / 3)); } }
 .home-card:nth-child(6n + 2) { --line-delay: -0.9s; }
 .home-card:nth-child(6n + 3) { --line-delay: -1.8s; }
 .home-card:nth-child(6n + 4) { --line-delay: -2.7s; }
@@ -3087,11 +3088,13 @@ input[type="range"]:focus-visible {
 	transform: none;
 	opacity: 0;
 	animation: home-flame-sweep var(--home-flame-speed) linear infinite;
+
+	animation-play-state: paused;
 	transition: opacity 0.3s ease;
 }
 
 @media (hover: hover) {
-	.home-card:hover::after { opacity: 1; }
+	.home-card:hover::after { opacity: 1; animation-play-state: running; }
 }
 
 .home-card:focus-visible {
@@ -3171,6 +3174,7 @@ input[type="range"]:focus-visible {
 
 	.home-card::before {
 		animation: none;
+		width: 100%;
 		background: linear-gradient(90deg, color-mix(in srgb, var(--color-blue) 44%, transparent), transparent);
 		background-size: auto;
 	}

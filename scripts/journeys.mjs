@@ -124,6 +124,10 @@ try {
   await page.getByRole("button", { name: "Go to home", exact: true }).click();
   await page.locator(".home-cards").waitFor();
   check(new URL(page.url()).hash === "", "The header wordmark goes to the home page");
+  /* A light that cannot be seen must not turn: it repaints for as long as the page is open. */
+  const turning = await page.evaluate(() => document.getAnimations().filter(a => a.playState === "running" && a.effect.target
+    && getComputedStyle(a.effect.target, a.effect.pseudoElement).opacity === "0").map(a => a.effect.target.className));
+  check(!turning.length, `Nothing invisible is animated on Home (${[...new Set(turning)].join(", ")})`);
   await go("concrete");
 
   // The sidebar stays as the user left it, across a reload, with no project.

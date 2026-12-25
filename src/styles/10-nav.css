@@ -146,6 +146,8 @@
 	/* Override the shared button ripple's active scale on this same pseudo-layer. */
 	transform: none;
 	animation: nav-flame-sweep var(--flame-speed) linear infinite;
+	/* Turning unseen, it was all but the whole idle cost of every page. */
+	animation-play-state: paused;
 	/* audit-ui: decorative — ring only, it paints no text. */
 	opacity: 0;
 	transition: opacity 0.25s ease;
@@ -160,6 +162,7 @@
 .nav-collapsed .nav-btn.active::after,
 .nav-collapsed .nav-home-btn.active::after {
 	opacity: 1;
+	animation-play-state: running;
 }
 
 .nav:hover .nav-btn.active,
