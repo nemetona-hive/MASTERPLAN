@@ -12,6 +12,8 @@ import { presetDisplayName } from "../shared.jsx";
  * `<body>` so print can hide the app by position.
  */
 
+/* A figure somebody typed prints as typed: a 12.5 kg bag is not 13. */
+const typed = value => nf(value, Number.isInteger(value) ? 0 : 2);
 /* Board and opening sizes keep a half millimetre where one was typed. */
 const mm = value => mmPlaces(value, 1);
 /* A board as the Board card's header names its preset: "OSB 12mm · 1250 ×
@@ -136,7 +138,7 @@ function RoomTakeOff({ takeOff, title, projectName }) {
           <tbody>
             <tr>
               <td>Board — {boardLabel(product, sheet.width, sheet.length)}</td>
-              <td>{sheets.layout} from layout, +{nf(sheets.waste)}%</td>
+              <td>{sheets.layout} from layout, +{typed(sheets.waste)}%</td>
               <td className="doc-sheet-strong">{sheets.toBuy} sheets</td>
               {sheets.price && <><td>€{eur(sheets.price)}</td><td className="doc-sheet-strong">€{eur(sheets.total)}</td></>}
             </tr>
@@ -144,14 +146,14 @@ function RoomTakeOff({ takeOff, title, projectName }) {
               <tr>
                 <td>Adhesive{adhesive.product ? ` — ${adhesive.product}` : ""}</td>
                 <td>{nf(adhesive.kg, 1)} kg</td>
-                <td className="doc-sheet-strong">{adhesive.bagKg ? `${adhesive.bags} × ${nf(adhesive.bagKg)} kg` : `${nf(adhesive.kg, 1)} kg`}</td>
+                <td className="doc-sheet-strong">{adhesive.bagKg ? `${adhesive.bags} × ${typed(adhesive.bagKg)} kg` : `${nf(adhesive.kg, 1)} kg`}</td>
                 {sheets.price && <><td /><td /></>}
               </tr>
             )}
             {screws.rate !== null && screws.area > 0 && (
               <tr>
                 <td>{fixing === "glue" ? "Ceiling screws" : "Screws"}</td>
-                <td>{nf(screws.rate, 1)} /m²</td>
+                <td>{typed(screws.rate)} /m²</td>
                 <td className="doc-sheet-strong">{nf(screws.count)} pcs</td>
                 {sheets.price && <><td /><td /></>}
               </tr>
@@ -160,11 +162,11 @@ function RoomTakeOff({ takeOff, title, projectName }) {
               <tr>
                 <td>Joint filler{compound.product ? ` — ${compound.product}` : ""}</td>
                 <td>
-                  {compound.rate !== null && <>{nf(compound.length, 1)} m joint × {nf(compound.rate, 2)} kg/m{compound.rateDerived ? " (from per-mm rate)" : ""}</>}
-                  {compound.skim && <>{compound.rate !== null ? " + " : ""}{nf(compound.skim.mm, 1)} mm skim on {nf(compound.skim.area, 2)} m² × {nf(compound.perMm, 2)} kg/m²·mm</>}
+                  {compound.rate !== null && <>{nf(compound.length, 1)} m joint × {nf(compound.rate, compound.rateDerived ? 3 : 2)} kg/m{compound.rateDerived ? " (from per-mm rate)" : ""}</>}
+                  {compound.skim && <>{compound.rate !== null ? " + " : ""}{typed(compound.skim.mm)} mm skim on {nf(compound.skim.area, 2)} m² × {nf(compound.perMm, 2)} kg/m²·mm</>}
                   {" "}= {nf(compound.kg, 1)} kg
                 </td>
-                <td className="doc-sheet-strong">{compound.bagKg ? `${compound.bags} × ${nf(compound.bagKg)} kg` : `${nf(compound.kg, 1)} kg`}</td>
+                <td className="doc-sheet-strong">{compound.bagKg ? `${compound.bags} × ${typed(compound.bagKg)} kg` : `${nf(compound.kg, 1)} kg`}</td>
                 {sheets.price && <><td /><td /></>}
               </tr>
             )}
@@ -213,7 +215,7 @@ export function GypsumTakeOffSheet({ takeOff, title = "", projectName = "" }) {
 }
 
 const boardName = b => `Board — ${boardLabel(b.product, b.width, b.length)}`;
-const baggedNeed = g => g.bagKg ? `${g.bags} × ${nf(g.bagKg)} kg` : `${nf(g.kg, 1)} kg`;
+const baggedNeed = g => g.bagKg ? `${g.bags} × ${typed(g.bagKg)} kg` : `${nf(g.kg, 1)} kg`;
 
 /**
  * Every room of the job on paper: the order for all of them first — what a

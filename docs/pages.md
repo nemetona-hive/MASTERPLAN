@@ -406,7 +406,8 @@ a second layer. All figures, and the diagrams, come from
   filler: the joint and tape rows stay hidden.
 - **Surface skim (mm)** is a job field: a full-surface skim (Knauf's Q4, at
   least 1 mm) over the face layer's net area at `skimRate`. It adds to the
-  joint filler, in the same bags. Knauf's quality levels stop at Q4.
+  joint filler, in the same bags. With no `skimRate` there is no skim to order,
+  only the warning asking for it. Knauf's quality levels stop at Q4.
 - **Joint filler is per metre of joint**, as Knauf states Uniflott (0.25 kg/m),
   not per m² of board: `compound.length` is every board joint on every layer
   (the layer underneath is filled, not taped) plus the corners, and `kg` is
@@ -456,7 +457,9 @@ a second layer. All figures, and the diagrams, come from
   model places in surface mm — and labels each with the model's `len`, so the
   sheet places nothing itself. All drawings share the widest surface's scale,
   so a short wall prints short. A drawing never splits: one that does not fit
-  moves to the next page whole. Colours live in `99-print.css`.
+  moves to the next page whole. Colours live in `99-print.css`. A figure
+  somebody typed (bag weight, waste, screw rate, skim) prints as typed: a
+  12.5 kg bag is not 13.
 - **Three preset libraries**, because a board, a joint filler and an
   adhesive are bought separately and mixed freely (a Gyproc board with Knauf
   filler is an ordinary job), and one table carrying all three got too wide

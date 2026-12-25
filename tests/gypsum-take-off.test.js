@@ -410,7 +410,7 @@ describe("the gypsum take-off", () => {
 
     it("asks for the per-mm rate before it can count a skim", () => {
       const t = buildGypsumTakeOff(fields({ skimMm: "1" }));
-      expect(t.compound.skim.kg).toBe(0);
+      expect(t.compound.skim).toBe(null);   // and no order line of 0 kg
       expect(t.warning).toMatch(/kg\/m² per 1 mm/);
     });
   });

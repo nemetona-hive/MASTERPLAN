@@ -91,4 +91,15 @@ describe("the printed gypsum take-off", () => {
     expect(document.querySelectorAll(".gyp-print-opening")).toHaveLength(1);
     expect(document.querySelector(".gyp-print-label--opening").textContent).toBe("D1");
   });
+
+  it("prints typed figures as typed, and no filler line for a skim nobody can count", () => {
+    const base = { mode: "wall", wallW: 5000, wallH: 2600, sheetW: 1200, sheetL: 2600, orientation: "V", layers: "1" };
+    const { unmount } = render(<GypsumTakeOffSheet takeOff={buildGypsumTakeOff({ ...base, waste: 2.5, screwRate: 13.25, skimRate: 1.1, skimMm: 1.25, bagKg: 12.5 })} />);
+    const text = document.querySelector(".doc-sheet").textContent;
+    for (const part of ["+2.50%", "13.25 /m²", "0.374 kg/m", "1.25 mm skim", "× 12.50 kg"]) expect(text).toContain(part);
+    unmount();
+    render(<GypsumTakeOffSheet takeOff={buildGypsumTakeOff({ ...base, skimMm: 1 })} />);
+    expect(document.querySelector(".doc-sheet").textContent).not.toContain("Joint filler —");
+    expect(document.querySelector(".doc-sheet").textContent).not.toContain("mm skim");
+  });
 });

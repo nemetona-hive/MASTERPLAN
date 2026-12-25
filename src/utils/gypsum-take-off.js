@@ -685,7 +685,9 @@ export function buildGypsumTakeOff(fields) {
       perMm: skimPerMm || null,
       length: round(filledLength, 1),
       jointKg: round(jointKg, 1),
-      skim: skimThickness > 0 ? { mm: skimThickness, area: round(net, 2), kg: round(skimKg, 1) } : null,
+      /* Only with a per-mm rate: without one there is nothing to buy, and the
+         warning asks for it. */
+      skim: skimKg > 0 ? { mm: skimThickness, area: round(net, 2), kg: round(skimKg, 1) } : null,
       product: given(fillerProduct) ? fillerProduct : null,
       kg: round(compoundKg, 1),
       bagKg: bag || null,
@@ -694,7 +696,7 @@ export function buildGypsumTakeOff(fields) {
     /* `needed`: tape is bought with a joint filler. A room with none set is
        taped by nobody here, so every view leaves tape out with the filler. */
     tape: {
-      needed: jointRate.rate !== null || skimThickness > 0 && skimPerMm > 0,
+      needed: jointRate.rate !== null,
       joints: round(boardJoints, 1),
       corners: round(corners, 1),
       total: round(boardJoints + corners, 1)
