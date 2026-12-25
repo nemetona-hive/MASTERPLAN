@@ -2303,7 +2303,6 @@ select:-webkit-autofill {
 	font-family: var(--mono);
 	font-size: var(--fs-md);
 	color: var(--text-muted);
-	white-space: nowrap;
 }
 
 .guider-params {

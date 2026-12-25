@@ -211,6 +211,15 @@ describe("the Toru põlv 70° calculator", () => {
     expect(field("input-toru-angle").value).toBe("60");
   });
 
+  it("refuses a minus B as typed, with one message that names no angle", () => {
+    render(<GuiderToruPolv70 />);
+    type("input-toru-B", "-5");
+    fireEvent.blur(field("input-toru-B"));
+    expect(field("input-toru-B").value).toBe("-5");
+    expect(document.querySelector(".input-error")).toBeNull();
+    expect(screen.getByText(MESSAGES.tooShort).textContent).not.toMatch(/70/);
+  });
+
   it("marks the current value on the graph", () => {
     render(<GuiderToruPolv70 />);
     expect(document.querySelector(".guider-graph-dot")).toBeNull();

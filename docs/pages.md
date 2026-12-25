@@ -655,7 +655,8 @@ its category's `entries`, and there is no routing branch to forget.
     other follows as you type (`NumInput live`), shown in `--accent`. α and C
     are folded into a summary cell and open from **Muuda**, because they are
     rarely changed. An empty page shows no prompt — only real errors and the
-    extrapolation warning are drawn.
+    extrapolation warning are drawn. A B under the two elbows, a minus
+    included, keeps what was typed and says it is too short.
   - **Layout** is a datasheet: the B / L / parameters strip, the schematic and
     the graph side by side at one height, and a footer with the formula and the
     chart's limits. Breakpoints are container queries on `.guider-sheet`,

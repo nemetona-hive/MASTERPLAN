@@ -166,6 +166,12 @@ try {
       if (width === 360) await page.screenshot({ path: path.join(output, "mobile-concrete.png") });
     }
   }
+  /* A narrow desktop: the pipe calculator's parameters must leave room for the button that opens them. */
+  await page.setViewportSize({ width: 1100, height: 800 });
+  await go("guider");
+  await page.getByRole("button", { name: "Vihmaveesüsteemid", exact: true }).click();
+  const cut = await page.locator(".guider-params-row button").evaluate(b => b.getBoundingClientRect().right - b.closest(".guider-strip").getBoundingClientRect().right);
+  check(cut < 0, `The Guider's Muuda button stays inside its strip at 1100 (${cut})`);
   await page.context().setOffline(true);
   await page.getByRole("status").filter({ hasText: "offline" }).waitFor();
   check(true, "Offline state explains the supported workflow");

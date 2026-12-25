@@ -286,13 +286,13 @@ export function GuiderToruPolv70() {
           <div key={field} data-field={field}
             className={"guider-strip-cell" + (field === derived ? " guider-strip-cell--derived" : "")}>
             <NumInput id={`input-toru-${field}`} label={`Mõõt ${field} (mm)`} value={shown[field]}
-              live onChange={onField(field)} />
+              min={field === "B" ? -Infinity : 0} live onChange={onField(field)} />
           </div>
         ))}
         <div className="guider-strip-cell guider-strip-params">
           <span className="num-lbl">Parameetrid</span>
           <div className="guider-params-row">
-            <span className="guider-params-sum">α {angle === "" ? "—" : angle}° · C {elbowOffset === "" ? "—" : elbowOffset} mm</span>
+            <span className="guider-params-sum">{`α\u00a0${angle === "" ? "—" : angle}° · C\u00a0${elbowOffset === "" ? "—" : elbowOffset}\u00a0mm`}</span>
             <button type="button" className="num-btn ctl-ghost" aria-expanded={paramsOpen}
               aria-controls="toru-params" onClick={() => setParamsOpen(!paramsOpen)}>
               {paramsOpen ? "Peida" : "Muuda"}
