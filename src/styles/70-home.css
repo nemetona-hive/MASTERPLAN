@@ -8,23 +8,15 @@
 	flex: 1;
 	overflow-y: auto;
 	display: flex;
-	align-items: center;
-	justify-content: center;
 	padding: 40px 30px;
 }
 
+/* Centred by its margins: centred by the scroller, a window shorter than the
+   page put the top out of reach of its own scroll bar. */
 .home-inner {
 	width: 100%;
 	max-width: 720px;
-	display: flex;
-	flex-direction: column;
-	gap: var(--sp-7);
-}
-
-.home-brand {
-	display: flex;
-	flex-direction: column;
-	gap: var(--sp-1);
+	margin: auto;
 }
 
 .home-brand-name {
@@ -281,7 +273,7 @@
 
 	.home-inner {
 		max-width: 100%;
-		gap: var(--sp-3);
+		margin-block: 0;
 	}
 
 	/* Push brand below cards, display it inline and small */

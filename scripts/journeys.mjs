@@ -128,6 +128,14 @@ try {
   const turning = await page.evaluate(() => document.getAnimations().filter(a => a.playState === "running" && a.effect.target
     && getComputedStyle(a.effect.target, a.effect.pseudoElement).opacity === "0").map(a => a.effect.target.className));
   check(!turning.length, `Nothing invisible is animated on Home (${[...new Set(turning)].join(", ")})`);
+  const fullSize = page.viewportSize();
+  await page.setViewportSize({ width: 1000, height: 510 });
+  const above = await page.evaluate(() => {
+    const box = document.querySelector(".home-scroll"); box.scrollTop = 0;
+    return box.getBoundingClientRect().top - document.querySelector(".home-brand").getBoundingClientRect().top;
+  });
+  check(above < 0, `The top of Home can be reached in a short window (${above}px above it)`);
+  await page.setViewportSize(fullSize);
   await go("concrete");
 
   // The sidebar stays as the user left it, across a reload, with no project.
