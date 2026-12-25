@@ -366,7 +366,7 @@ function App() {
         <PageErrorBoundary key={pageKey}>
         <MainPageContent page={page} setPage={setPage} sh={sh} setSh={setSh} sym={sym} setSym={setSym}
           grItems={grItems} setGrItems={setGrItems}
-          panelOpen={layoutPanelsOpen} setPanelOpen={setLayoutPanelsOpen} projectsAvailable={projects.available}
+          panelOpen={layoutPanelsOpen} setPanelOpen={setLayoutPanelsOpen} projectsAvailable={projects.available !== false}
           projectName={pageProjects?.project?.name || ""} />
         </PageErrorBoundary>
         </ProjectContext.Provider>

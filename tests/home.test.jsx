@@ -2,10 +2,12 @@
 import { describe, expect, it, vi } from "vitest";
 import fs from "node:fs";
 import path from "node:path";
-import { render, screen } from "@testing-library/react";
+import { act, render, renderHook, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { React } from "../src/react-globals.js";
 import { SheetHome } from "../src/components/Home.jsx";
+import { useProjects } from "../src/useProjects.js";
+import { DraftStore } from "../src/utils/session-state.js";
 
 describe("SheetHome", () => {
   it("renders a card per navigable page, and not the home page itself", () => {
@@ -23,6 +25,17 @@ describe("SheetHome", () => {
   it("shows no note when projects are available", () => {
     const { container } = render(<SheetHome setPage={vi.fn()} projectsAvailable />);
     expect(container.querySelector(".home-note")).toBeNull();
+  });
+
+  it("does not show the note while a local server has yet to answer", async () => {
+    let answer;
+    vi.stubGlobal("canSaveStaticDefaults", () => true);
+    vi.stubGlobal("fetch", vi.fn(() => new Promise(resolve => { answer = resolve; })));
+    const { result } = renderHook(() => useProjects({ drafts: new DraftStore(), appState: {}, applyAppState() {} }));
+    expect(result.current.available).toBeNull();
+    await act(async () => answer({ ok: false, status: 404, json: async () => ({}) }));
+    expect(result.current.available).toBe(false);
+    vi.unstubAllGlobals();
   });
 
   it("navigates on click", async () => {

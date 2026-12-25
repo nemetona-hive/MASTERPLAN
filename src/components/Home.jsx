@@ -33,7 +33,8 @@ export function SheetHome({ setPage, projectsAvailable = false }) {
 
         {/* Only the static site, which has no projects, warns that a reload
             clears entries. In local mode a page's values persist with its
-            project, and the note is left out. */}
+            project, and the note is left out, from the first paint on: shown
+            until the server answered, it moved every card when it went. */}
         {!projectsAvailable && (
           <p className="home-note">
             Entries are kept only while this window stays open. Reloading or closing it clears them.

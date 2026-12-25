@@ -20,11 +20,12 @@ import { PROJECT_PAGES, isViewDraft, pageApp, pageDrafts, pageOfApp, pageOfDraft
  * remount also clears undo: the page's history unregisters on unmount, and
  * field undo belongs to DOM nodes that are gone.
  *
- * `available` stays false until the server answers; on GitHub Pages, and
- * under the static server the browser checks use, it never does.
+ * `available` is null until the server answers, then true, or false when there
+ * is none: at once on GitHub Pages, and when the request fails under the
+ * static server the browser checks use.
  */
 export function useProjects({ drafts, appState, applyAppState, appDefaults = {} }) {
-  const [available, setAvailable] = React.useState(false);
+  const [available, setAvailable] = React.useState(() => typeof canSaveStaticDefaults !== "undefined" && !canSaveStaticDefaults() ? false : null);
   const [projects, setProjects] = React.useState([]);
   const [open, setOpen] = React.useState({});        // page → { id, name }
   const [errors, setErrors] = React.useState({});    // page → message
@@ -132,8 +133,9 @@ export function useProjects({ drafts, appState, applyAppState, appDefaults = {} 
   React.useEffect(() => {
     let live = true;
     probeProjects().then(async found => {
-      if (!live || !found) return;
-      setAvailable(true);
+      if (!live) return;
+      setAvailable(Boolean(found));
+      if (!found) return;
       let list = found;
       try { list = await migrate(found); } catch { /* keep what was listed */ }
       if (!live) return;
