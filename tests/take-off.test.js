@@ -133,3 +133,11 @@ describe("bags that fill exactly", () => {
     expect(t.bags.toBuy).toBe(12);
   });
 });
+
+describe("rounding a half", () => {
+  it("rounds an average that floating point holds just under a half", () => {
+    // (56.67 + 172.48 + 132.95 + 8.9) / 4 is 92.75, held as 92.74999999999999.
+    const t = buildTakeOff(fields({ thickMode: "corners", ca: 56.67, cb: 172.48, cc: 132.95, cd: 8.9 }));
+    expect(t.thickness.average).toBe(92.8);
+  });
+});

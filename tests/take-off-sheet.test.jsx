@@ -89,4 +89,14 @@ describe("the printed take-off", () => {
     expect(text).toContain(String(model.bags.toBuy));
     expect(text).toContain(String(model.volume));
   });
+
+  it("prints a typed figure as it was typed", () => {
+    // Printed 1501 × 2000, corners 13 · 10 · 10 · 13 and a 13 kg bag, beside
+    // an area, an average and a bag count worked from the real figures.
+    render(<TakeOffSheet takeOff={sheet({ lenMm: 1500.5, widMm: 2000, thickMode: "corners", ca: 12.5, cb: 10, cc: 10, cd: 12.25, bagKg: 12.5 })} />);
+    const text = doc().textContent;
+    expect(text).toContain("1500,5 × 2000 mm");
+    expect(text).toContain("12,5 mm · 10 mm · 10 mm · 12,25 mm");
+    expect(text).toContain("12.50 kg");
+  });
 });

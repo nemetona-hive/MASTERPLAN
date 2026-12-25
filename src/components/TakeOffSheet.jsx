@@ -16,7 +16,8 @@ import { eur, mm, nf } from "../utils/format.js";
  */
 
 /* Figures format through utils/format.js, the same helpers the page uses for
-   the euro figure beside the button somebody pressed to get here. */
+   the euro figure beside the button somebody pressed to get here. A typed
+   figure prints as it was typed (a 12.5 kg bag is not 13). */
 
 export function TakeOffSheet({ takeOff }) {
   if (!takeOff || !takeOff.ready) return null;
@@ -39,7 +40,7 @@ export function TakeOffSheet({ takeOff }) {
             <dd>
               {nf(area.value, 2)} m²
               {area.mode === "dims" && area.length && area.width && (
-                <span className="doc-sheet-from"> from {mm(area.length)} × {mm(area.width)} mm</span>
+                <span className="doc-sheet-from"> from {mm(area.length, 2)} × {mm(area.width, 2)} mm</span>
               )}
             </dd>
           </div>
@@ -54,7 +55,7 @@ export function TakeOffSheet({ takeOff }) {
 
         {thickness.corners && (
           <p className="doc-sheet-note">
-            Corners: {thickness.corners.map(c => `${mm(c)} mm`).join(" · ")}. The volume uses
+            Corners: {thickness.corners.map(c => `${mm(c, 2)} mm`).join(" · ")}. The volume uses
             their average; the fall is what the average cannot tell you.
           </p>
         )}
@@ -67,7 +68,7 @@ export function TakeOffSheet({ takeOff }) {
             {product.name && <div><dt>Product</dt><dd>{product.name}</dd></div>}
             <div><dt>Consumption</dt><dd>{nf(product.rate, 2)} kg/m²·mm</dd></div>
             <div><dt>Total mix</dt><dd>{nf(mass, 1)} kg</dd></div>
-            {bags.weight && <div><dt>Bag</dt><dd>{nf(bags.weight)} kg</dd></div>}
+            {bags.weight && <div><dt>Bag</dt><dd>{nf(bags.weight, Number.isInteger(bags.weight) ? 0 : 2)} kg</dd></div>}
           </dl>
 
           {bags.toBuy > 0 && (

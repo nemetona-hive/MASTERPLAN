@@ -53,7 +53,8 @@ const supplied = value => {
 const EPS = 1e-6;
 const round = (value, places) => {
   const f = 10 ** places;
-  return Math.round(value * f) / f;
+  // With the same slack: 92.75 held as 92.74999999999999 is 92.8.
+  return Math.round(value * f + EPS) / f;
 };
 
 /**
