@@ -292,4 +292,52 @@ describe("the gypsum page's rooms", () => {
     expect(walls.map(w => w.takeOff.sheets.layout)).toEqual([41, 20, 8, 22]);
     expect(buildGypsumProjectTakeOff(walls).boards[0].toBuy).toBe(95);
   });
+
+  const edit = (id, value) => { const el = document.getElementById(id); fireEvent.focus(el); fireEvent.change(el, { target: { value } }); fireEvent.blur(el); };
+
+  it("drops a refused preset's message on another room and on reset", () => {
+    render(<SheetGypsum />);
+    fireEvent.click(screen.getByLabelText("Manage board presets"));
+    fireEvent.click(screen.getByText("Add Row"));
+    const refuse = () => {
+      fireEvent.click(screen.getAllByTitle("Apply these values to the calculator").at(-1));
+      fireEvent.click(screen.getByLabelText("Close"));
+      expect(screen.getByRole("alert")).toBeInTheDocument();
+    };
+    refuse();
+    fireEvent.click(screen.getByText("Room", { selector: "#control-gyp-rooms button" }));
+    expect(screen.queryByRole("alert")).toBe(null);
+    fireEvent.click(screen.getByLabelText("Manage board presets"));
+    refuse();
+    fireEvent.click(screen.getByText("Reset Room"));
+    fireEvent.click(screen.getByText("Confirm reset?"));
+    expect(screen.queryByRole("alert")).toBe(null);
+  });
+
+  it("keeps a wall a wall when it is reset", () => {
+    render(<SheetGypsum />);
+    fireEvent.click(screen.getByText("Wall", { selector: "#control-gyp-rooms button" }));
+    edit("input-gyp-wallW", "4000");
+    fireEvent.click(screen.getByText("Reset Wall"));
+    fireEvent.click(screen.getByText("Confirm reset?"));
+    expect(document.getElementById("input-gyp-wallW").value).toBe("");
+    expect(screen.getByRole("button", { name: /^Wall 1/ })).toBeInTheDocument();
+  });
+
+  it("gives each room its own name field, so undo cannot rename another", () => {
+    render(<SheetGypsum />);
+    const first = document.getElementById("input-gyp-room-name");
+    fireEvent.click(screen.getByText("Room", { selector: "#control-gyp-rooms button" }));
+    expect(document.getElementById("input-gyp-room-name")).not.toBe(first);
+  });
+
+  it("does not count a click into a field and out as an edit", () => {
+    const drafts = new DraftStore();
+    render(withDrafts(drafts, <SheetGypsum />));
+    fillRoom();
+    const before = drafts.get("Gypsum.jsx:rooms");
+    fireEvent.focus(document.getElementById("input-gyp-lenMm"));
+    fireEvent.blur(document.getElementById("input-gyp-lenMm"));
+    expect(drafts.get("Gypsum.jsx:rooms")).toBe(before);
+  });
 });

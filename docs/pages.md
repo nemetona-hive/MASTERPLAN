@@ -158,12 +158,14 @@ a second layer. All figures, and the diagrams, come from
     hidden, so the pair keeps its place in the row. The list's order is the
     All Rooms list's and the printed project sheet's. An unnamed entry's
     number is its place among its kind, so moving one renumbers it.
-  - The field cards are keyed by the room, so switching remounts them. Each
+  - The name and the field cards are keyed by the room, so switching remounts
+    them. Each
     field reads the new room's value, and field undo cannot carry one room's
     typing into another.
   - Reset clears the room on screen only, and says so ("Reset Room") once
     there is a list. Wiping every room behind one button would be the one
-    irreversible action on the page.
+    irreversible action on the page. It keeps the kind: a reset wall is an
+    empty wall, not a room.
   - A project saved before the list kept one room under `Gypsum.jsx:mode`,
     `:job` and so on. It opens as a list of one (`legacyRoom`), and the old
     keys are dropped from the drafts so they are not saved again beside it.

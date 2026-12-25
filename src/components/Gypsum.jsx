@@ -99,7 +99,9 @@ function RoomsPanel({ rooms, entries, room, roomIndex, onSelect, onRename, onAdd
         )}
         <div className="num-wrap">
           <label htmlFor="input-gyp-room-name" className="num-lbl">Name</label>
-          <input id="input-gyp-room-name" className="num-input" type="text" autoComplete="off" maxLength={60}
+          {/* Keyed by the room, like the fields: undo must not put one room's
+              old name on another. */}
+          <input key={room.id} id="input-gyp-room-name" className="num-input" type="text" autoComplete="off" maxLength={60}
             placeholder={roomLabel({ ...room, name: "" }, roomIndex, rooms)} value={room.name}
             onChange={e => onRename(e.target.value)} />
         </div>
@@ -401,8 +403,15 @@ export function SheetGypsum({ projectName = "" }) {
      job's figure overrides it in the take-off. */
   const [waste, setWaste] = useSessionState(KEY("waste"), "0");
 
-  const updateRoom = (id, change) => setRooms(current =>
-    (validRooms(current) ? current : rooms).map(r => (r.id === id ? { ...r, ...change(r) } : r)));
+  const updateRoom = (id, change) => setRooms(current => {
+    const list = validRooms(current) ? current : rooms;
+    const next = list.map(r => {
+      if (r.id !== id) return r;
+      const changed = change(r);
+      return Object.keys(changed).every(key => changed[key] === r[key]) ? r : { ...r, ...changed };
+    });
+    return next.every((r, i) => r === list[i]) ? list : next;
+  });
   /* One room field as a [value, setter] pair, so the controls below read as
      they did when each was its own piece of state. */
   const roomState = name => [room[name], value =>
@@ -446,7 +455,9 @@ export function SheetGypsum({ projectName = "" }) {
      the list. A setter per field is derived from it. */
   const [job, setJob] = roomState("job");
   const val = name => job[name];
-  const set = name => value => setJob(current => ({ ...current, [name]: value }));
+  /* A field left as it was is not an edit: the same room, so nothing is laid
+     out again and a staged sheet stays. */
+  const set = name => value => setJob(current => (current[name] === value ? current : { ...current, [name]: value }));
 
   /* Three preset libraries, each filling its own fields (GypsumPresets.jsx).
      The lists are the project's; the applied preset is the room's. */
@@ -467,17 +478,20 @@ export function SheetGypsum({ projectName = "" }) {
   const handleReset = () => {
     if (!resetArmed) { armReset(true); return; }
     disarmReset();
-    updateRoom(room.id, r => ({ ...newRoom(r.id), name: r.name }));
+    updateRoom(room.id, r => ({ ...newRoom(r.id, r.mode), name: r.name }));
+    libraries.forEach(lib => lib.dismiss());
     /* Waste is the job's: only the reset of a job of one room is global. */
     if (rooms.length === 1) setWaste("0");
     setView3d(false);
   };
 
   // ── The list: add, duplicate, delete, switch ───────────────────────────────
+  /* A refused preset's message is about the room it was meant for. */
+  const showRoom = id => { libraries.forEach(lib => lib.dismiss()); setCurrentId(id); };
   const nextId = () => rooms.reduce((m, r) => Math.max(m, r.id), 0) + 1;
   const insertRoom = (made, at = rooms.length) => {
     setRooms([...rooms.slice(0, at), made, ...rooms.slice(at)]);
-    setCurrentId(made.id);
+    showRoom(made.id);
   };
   const addRoom = kind => insertRoom(roomFrom(room, nextId(), kind));
   const duplicateRoom = () => insertRoom({ ...JSON.parse(JSON.stringify(room)), id: nextId(),
@@ -488,7 +502,7 @@ export function SheetGypsum({ projectName = "" }) {
     disarmDelete();
     const rest = rooms.filter(r => r.id !== room.id);
     setRooms(rest);
-    setCurrentId(rest[Math.min(roomIndex, rest.length - 1)].id);
+    showRoom(rest[Math.min(roomIndex, rest.length - 1)].id);
   };
   /* A swap with the neighbour: the room on screen moves and stays on screen.
      The order is the All Rooms list's and the printed sheet's, and an unnamed
@@ -502,7 +516,7 @@ export function SheetGypsum({ projectName = "" }) {
     next[to] = room;
     setRooms(next);
   };
-  const selectRoom = id => { disarmDelete(); setCurrentId(id); };
+  const selectRoom = id => { disarmDelete(); showRoom(id); };
 
   /* A hand edit of a product field means the values are no longer the
      preset's, so its name stops showing. */

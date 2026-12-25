@@ -100,7 +100,8 @@ export function usePresetLibrary(lib, { onApply, active, setActive }) {
     save,
     /** A hand edit means the values are no longer the preset's, and a refusal
         has been answered. */
-    edited: () => { setActive(null); setError(""); }
+    edited: () => { setActive(null); setError(""); },
+    dismiss: () => setError("")
   };
 }
 
