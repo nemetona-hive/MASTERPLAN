@@ -1,6 +1,6 @@
 import { SessionDraftContext, useSessionState } from "../utils/session-state.js";
 import { React } from "../react-globals.js";
-import { Icon, NumInput, Row, SegGroup, Stack, useTimedState } from "../shared.jsx";
+import { Icon, NumInput, Row, SegGroup, Stack, useDocHistory, useTimedState } from "../shared.jsx";
 import { ManagePresetsButton, PresetField, PresetManager, presetHeader, usePresetLibrary } from "./PresetLibrary.jsx";
 import { TakeOffSheet } from "./TakeOffSheet.jsx";
 import { buildTakeOff } from "../utils/take-off.js";
@@ -71,10 +71,18 @@ export function SheetConcrete() {
 
   const [resetArmed, armReset, disarmReset] = useTimedState(false, 4000);
   const [activePreset, setActivePreset] = useSessionState(KEY("activePreset"), null);
+  /* Undo for the buttons: a preset, the two switches and a reset write fields
+     that field undo never sees change, so it stepped past them. */
+  const markStep = useDocHistory({
+    key: "concrete",
+    snapshot: () => ({ job: storedJob, activePreset }),
+    apply: s => { setJob(s.job); setActivePreset(s.activePreset); }
+  });
   const library = usePresetLibrary(CONCRETE_LIBRARY, {
     active: activePreset, setActive: setActivePreset, values: job,
-    onApply: values => setJob(current => ({ ...current, ...values }))
+    onApply: values => { markStep("Apply preset"); setJob(current => ({ ...current, ...values })); }
   });
+  const switchTo = (name, label) => value => { markStep(label); set(name)(value); };
 
   /* Reset arms on the first click and fires on the second, and disarms itself
      after a while, so a click thought better of expires on its own. It clears
@@ -85,6 +93,7 @@ export function SheetConcrete() {
   const handleReset = () => {
     if (!resetArmed) { armReset(true); return; }
     disarmReset();
+    markStep("Reset");
     setJob(current => ({ ...blankJob(), areaMode: current.areaMode, thickMode: current.thickMode }));
     setResets(n => n + 1);
     library.edited();
@@ -148,7 +157,7 @@ export function SheetConcrete() {
                   
                   {/* Left Column: Floor Area */}
                   <Stack gap={3}>
-                    <SegGroup label="Floor area" value={areaMode} onChange={set("areaMode")}
+                    <SegGroup label="Floor area" value={areaMode} onChange={switchTo("areaMode", "Floor area")}
                       options={[["direct", "Enter area"], ["dims", "Dimensions"]]} />
 
                     <div className="concrete-split-content">
@@ -172,7 +181,7 @@ export function SheetConcrete() {
 
                   {/* Right Column: Layer Thickness */}
                   <Stack gap={3}>
-                    <SegGroup label="Layer thickness" value={thickMode} onChange={set("thickMode")}
+                    <SegGroup label="Layer thickness" value={thickMode} onChange={switchTo("thickMode", "Layer thickness")}
                       options={[["avg", "Avg thickness"], ["corners", "4 corners"]]} />
 
                     <div className="concrete-split-content">

@@ -1,8 +1,9 @@
 // @vitest-environment jsdom
 import { describe, expect, it, vi, beforeEach } from "vitest";
-import { render, fireEvent, screen, within } from "@testing-library/react";
+import { act, render, fireEvent, screen, within } from "@testing-library/react";
 import { React } from "../src/react-globals.js";
 import { SheetConcrete } from "../src/components/Concrete.jsx";
+import { docUndoState, registerDocHistory, undoDocStep } from "../src/utils/doc-undo.js";
 import { DraftStore, SessionDraftContext } from "../src/utils/session-state.js";
 
 /* The page's own wiring: the two mode switches, the armed reset, and the
@@ -222,6 +223,21 @@ describe("the concrete page", () => {
     expect(note()).toBe("exact: 16.00 pcs");
     click("Dimensions");
     expect(row("Calculated area")).toBe("—");
+  });
+
+  it("takes back what a button did: a reset, a switch", () => {
+    registerDocHistory(null);
+    render(<SheetConcrete />);
+    fillPour();
+    const before = bags();
+    click("Global Reset");
+    click("Confirm reset?");
+    expect(bags()).toBe("—");
+    act(() => { undoDocStep(); });
+    expect(bags()).toBe(before);
+    expect(docUndoState().label).toBe("Floor area");   // fillPour's own switch
+    act(() => { undoDocStep(); });
+    expect(field("input-slf-area")).toBeTruthy();
   });
 
   it("clears an entry it could not read, and its message, on reset", () => {

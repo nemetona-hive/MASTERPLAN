@@ -93,7 +93,7 @@ by the document on screen. A page registers through `useDocHistory`
 structural handler — before the `setState`, because the snapshot is read
 synchronously off the current render's closure.
 
-Seven documents are wired: `timesheet`, `golden-ratio`, `surface-layout`,
+Eight documents are wired: `timesheet`, `concrete`, `golden-ratio`, `surface-layout`,
 `symmetric-layout`, `gypsum`, `pipe-wrap` and `toru-polv` (the Guider's pipe
 calculator). What earns a step is **what a button did**, not what kind of
 state changed — the timesheet's lunch presets write a text field and still take
@@ -116,11 +116,9 @@ Two things to know before extending it:
   "Clear all" resets it: an undo that restored seven rows without it would hand
   the next "Add row" an id two rows already answer to.
 
-Concrete is deliberately not wired. Its state is text that field-undo already
-covers, and its one destructive action is behind an armed two-press confirm.
-Pipe Wrap was left out for the same reason until its size buttons showed the
-gap: field undo never saw them, so it stepped past both the button and the
-size typed before it.
+Concrete and Pipe Wrap were left out at first, since field undo covers their
+text. Their buttons showed the gap: field undo never sees a preset or a size
+button, so it stepped past both the button and what was typed before it.
 
 Both files are ported from MONEYFLOW, and both headers list what was left
 behind. The short version for this pair: there is no `markDirty`, because a
