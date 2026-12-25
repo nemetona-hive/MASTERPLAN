@@ -139,7 +139,6 @@
 	white-space: nowrap;
 }
 
-
 .ctrl-lbl {
 	display: flex;
 	flex-direction: column;
@@ -416,13 +415,6 @@
 	letter-spacing: 0.08em;
 }
 
-.data-control .gr-control-card .panel-head {
-	margin: -10px -10px 10px;
-	padding: 8px 14px;
-	border-bottom: 1px solid color-mix(in srgb, var(--color-gray) 45%, transparent);
-	background: color-mix(in srgb, var(--color-darkblue-light) 80%, transparent);
-}
-
 /* Golden Ratio spacing polish */
 .data-control #control-base-number > .panel-data {
 	gap: var(--sp-5);
@@ -438,10 +430,6 @@
 
 .data-control .gr-control-card .num-row {
 	margin-top: 1px;
-}
-
-.data-control .gr-control-card .ctrl-lbl {
-	gap: var(--sp-2);
 }
 
 .data-control .gr-control-card-a::before { background: var(--color-gray); }
@@ -504,18 +492,6 @@
 	font-family: var(--mono);
 	font-size: var(--fs-sm);
 	line-height: 1;
-}
-
-.data-preview .gr-section-pad {
-	display: flex;
-	flex-direction: column;
-	gap: var(--sp-3);
-}
-
-.gr-preview-list {
-	display: flex;
-	flex-direction: column;
-	gap: var(--sp-3);
 }
 
 .gr-preview-list > .preview-head {

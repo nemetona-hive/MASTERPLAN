@@ -108,7 +108,7 @@ export function SheetGoldenRatio({ grItems: baseItems, setGrItems: setBaseItems 
             return (
               <div key={item.id} id={`panel-golden-ratio-${item.id}`}
                 className={`sys-block gr-preview-card gr-preview-card-${tone}${link.isActive(item.id) ? " linked-preview-active" : ""}`}>
-                <Stack className="section-pad gr-section-pad" gap={3}>
+                <Stack className="section-pad" gap={3}>
                   <div className="data-row">
                     <span className="data-row-lbl">Value{suffix && <> <span className="num-lbl-raw">{suffix}</span></>}</span>
                     <span className="data-row-val hi">{series.valid ? String(series.base) : "—"}</span>
