@@ -88,7 +88,9 @@ const getHashPage = () => {
   return PAGES.some(p => p.id === hash) ? hash : "home";
 };
 
-function MainPageContent({ page, setPage, sh, setSh, sym, setSym, grItems, setGrItems, panelOpen, setPanelOpen, projectsAvailable, projectName }) {
+/* Memoised: the menu, the theme and the offline line are App's state too, and
+   none of them redraws a layout of thousands of pieces. */
+const MainPageContent = React.memo(function MainPageContent({ page, setPage, sh, setSh, sym, setSym, grItems, setGrItems, panelOpen, setPanelOpen, projectsAvailable, projectName }) {
   const pageMeta = PAGES.find(pg => pg.id === page);
 
   if (page === "home") {
@@ -121,13 +123,8 @@ function MainPageContent({ page, setPage, sh, setSh, sym, setSym, grItems, setGr
     wrapperClass = "main-data";
   }
 
-  return (
-    <>
-
-      <div className={wrapperClass}>{content}</div>
-    </>
-  );
-}
+  return <div className={wrapperClass}>{content}</div>;
+});
 
 function App() {
   const drafts = React.useRef(new DraftStore());
@@ -157,17 +154,17 @@ function App() {
   const [mobileMenuOpen, setMobileMenuOpen] = React.useState(false);
   const [theme, setTheme]                   = useState(savedTheme);
 
-  // Sync page state with URL hash
-  const setPage = id => {
+  // Sync page state with URL hash. Stable, so the memoised page below keeps.
+  const setPage = React.useCallback(id => {
     // Choosing the page already shown is not a new place to go back to.
-    if (id === page) return;
+    if (id === getHashPage()) return;
     if (id === "home") {
       history.pushState(null, "", window.location.pathname);
     } else {
       history.pushState(null, "", "#" + id);
     }
     setPageState(id);
-  };
+  }, []);
 
   // The tab title follows the page, so history and the tab strip say where you are.
   React.useEffect(() => {
