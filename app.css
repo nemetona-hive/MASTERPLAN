@@ -3216,12 +3216,20 @@ input[type="range"]:focus-visible {
 	}
 
 	.home-card {
-		padding: 13px 15px;
+		min-height: 52px;
+		padding: 0 15px;
 		border-radius: 10px;
 	}
 
+	.home-cards .home-card {
+		flex-direction: row;
+		align-items: center;
+	}
+
 	.home-card-icon {
+		width: 1.4em;
 		font-size: 1.3em;
+		text-align: center;
 	}
 
 	.home-card-arrow {
@@ -3553,10 +3561,6 @@ input[type="range"]:focus-visible {
 
 	.home-cards {
 		grid-template-columns: 1fr 1fr;
-	}
-
-	.home-card {
-		padding: 9px 11px;
 	}
 }
 

@@ -312,12 +312,23 @@
 	}
 
 	.home-card {
-		padding: 13px 15px;
+		min-height: 52px;
+		padding: 0 15px;
 		border-radius: 10px;
 	}
 
+	/* The icon beside the title: all eight fit an ordinary phone at once. Two
+	   classes, to outrank the Stack's own column. */
+	.home-cards .home-card {
+		flex-direction: row;
+		align-items: center;
+	}
+
+	/* As wide as the widest icon, so the titles line up. */
 	.home-card-icon {
+		width: 1.4em;
 		font-size: 1.3em;
+		text-align: center;
 	}
 
 	.home-card-arrow {
