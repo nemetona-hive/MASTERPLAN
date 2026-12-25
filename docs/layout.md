@@ -132,8 +132,10 @@ are bought. `rowHeights` and `longShortRow` are the two places that count.
 
 When the four required dimensions first become valid, the first valid layout
 tied for that best count opens automatically. This is a readiness transition,
-not a standing override: closing it or editing already-valid values does not
-force it open again.
+not a standing override: closing it, editing already-valid values, or visiting
+another page and coming back does not force it open again. App keeps the
+transition (`ready`, beside the open panels) and clears it when a project
+opens, so a project always opens on its best layout.
 
 On phone-sized viewports, Pattern Layouts starts with advanced Settings closed
 so the comparison follows the four required dimensions. A View layouts button

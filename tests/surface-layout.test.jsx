@@ -1,9 +1,10 @@
 // @vitest-environment jsdom
 import { describe, expect, it, vi } from "vitest";
-import { render, fireEvent, screen, within } from "@testing-library/react";
+import { act, render, fireEvent, screen, within } from "@testing-library/react";
 import { React } from "../src/react-globals.js";
 import { SheetSurfaceLayout } from "../src/components/SurfaceLayout.jsx";
 import { LayoutPanel } from "../src/Visualization.jsx";
+import { docUndoState, undoDocStep } from "../src/utils/doc-undo.js";
 
 /* The page's state lives in App, so the harness owns it the way App does —
    which is what makes the per-direction save answerable at all. DEFAULT_SH
@@ -213,6 +214,77 @@ describe("the surface layout page", () => {
     fireEvent.mouseEnter(first.querySelector(".layout-svg-seg"));
     expect(first.querySelector(".layout-svg-seg.is-highlighted")).toBeTruthy();
     expect(second.querySelector(".layout-svg-seg.is-highlighted")).toBeNull();
+  });
+});
+
+describe("what the page does with an edit", () => {
+  const field = id => document.getElementById(id);
+  const enter = (id, value) => {
+    fireEvent.focus(field(id));
+    fireEvent.change(field(id), { target: { value: String(value) } });
+    fireEvent.blur(field(id));
+  };
+
+  it("does not open a layout the user closed when they leave the page and come back", () => {
+    function App({ on }) {
+      const [sh, setSh] = React.useState(VALID_SH);
+      const [panelOpen, setPanelOpen] = React.useState({ s1: false, s2: false, s3: false, s4: false });
+      return on ? <SheetSurfaceLayout sh={sh} setSh={setSh} panelOpen={panelOpen} setPanelOpen={setPanelOpen} /> : null;
+    }
+    const { rerender } = render(<App on />);
+    fireEvent.click(document.querySelector(".sys-block-open .sys-disclosure"));
+    rerender(<App on={false} />);
+    rerender(<App on />);
+    expect(document.querySelectorAll(".sys-block-open")).toHaveLength(0);
+  });
+
+  it("closes the large preview for good when a size in it is cleared", () => {
+    render(<Page />);
+    fireEvent.click(document.querySelector(".viz-expand-btn"));
+    enter("large-input-W", "");
+    expect(document.querySelector(".mp-modal")).toBeNull();
+    enter("input-W", 1390);
+    expect(document.querySelectorAll(".sys-block")).toHaveLength(4);
+    expect(document.querySelector(".mp-modal")).toBeNull();
+  });
+
+  it("keeps the staged sheet when a field is entered and left unchanged", () => {
+    render(<Page />);
+    fireEvent.click(document.querySelector("#panel-s1 [aria-label^=Print]"));
+    enter("input-W", 1390);
+    expect(document.querySelector(".doc-sheet")).toBeTruthy();
+    enter("input-W", 1400);
+    expect(document.querySelector(".doc-sheet")).toBeNull();
+  });
+
+  it("never shows a start point the layout is not using", () => {
+    render(<Page />);
+    openSettings();
+    for (let i = 0; i < 2; i++) {
+      enter("input-startOff", 5000);
+      expect(field("input-startOff")).toHaveDisplayValue("2599");
+    }
+    expect(screen.getByText("Maximum is 2599.")).toBeInTheDocument();
+  });
+
+  it.each([["ctrl-row-order", "R1 bottom", "Row order"], ["ctrl-pattern-start", "right", "Layout start"]])(
+    "makes %s an undo step", (group, option, label) => {
+      render(<Page over={{ direction: "H", rowStart: "top" }} />);
+      openSettings();
+      const pressed = () => [...field(group).querySelectorAll(".ctrl-dir")].map(b => b.className);
+      const before = pressed();
+      fireEvent.click(within(field(group)).getByText(option));
+      expect(pressed()).not.toEqual(before);
+      expect(docUndoState().label).toBe(label);
+      act(() => { undoDocStep(); });
+      expect(pressed()).toEqual(before);
+    });
+
+  it("states the last row's width without float noise", () => {
+    render(<Page over={{ PLa: 120.7, W: 4000, H: 1000.4 }} />);
+    fireEvent.click(document.querySelector(".viz-expand-btn"));
+    expect(field("control-stats-large")).toHaveTextContent("Bottom row width34.8");
+    expect(field("control-stats-large").textContent).not.toMatch(/34\.79/);
   });
 });
 

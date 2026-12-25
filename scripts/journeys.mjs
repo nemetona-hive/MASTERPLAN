@@ -316,6 +316,40 @@ try {
     `A reopened project's page reserves the fixed result bar's height (${after.reserved}px for ${after.bar}px)`);
   await tablet.close();
 
+  /* Whether the best layout has been opened is kept in App, so that leaving
+     the page does not reopen one the user closed. Opening a project is a new
+     job, and still has to open its best. Stubbed as above. */
+  const jobs = await browser.newContext({ viewport: { width: 1440, height: 900 } });
+  const jobsPage = await jobs.newPage();
+  jobsPage.on("pageerror", e => errors.push(e.message));
+  const saved = { id: "layout", name: "Layout", page: "pattern-layout", savedAt: "2026-01-01T00:00:00.000Z" };
+  const savedApp = { sh: { W: 5000, H: 2700, PPi: 2500, PLa: 1250, s4Long: 2400 } };
+  await jobsPage.route("**/api/projects**", route => {
+    const request = route.request();
+    const body = request.method() === "GET" && new URL(request.url()).pathname === "/api/projects" ? [saved]
+      : { ...saved, version: 1, drafts: {}, app: savedApp };
+    return route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(body) });
+  });
+  await jobsPage.goto(`${base}/#pattern-layout`);
+  for (const [id, value] of [["PLa", 1200], ["PPi", 2600], ["W", 4000], ["H", 5000]]) {
+    await jobsPage.locator(`#input-${id}`).fill(String(value));
+    await jobsPage.locator(`#input-${id}`).press("Tab");
+  }
+  await jobsPage.locator(".sys-block-open .sys-disclosure").first().click();
+  await jobsPage.evaluate(() => { location.hash = "concrete"; });
+  await jobsPage.locator("#input-W").waitFor({ state: "detached" });
+  await jobsPage.evaluate(() => { location.hash = "pattern-layout"; });
+  await jobsPage.locator("#panel-s1").waitFor();
+  check(await jobsPage.locator(".sys-block-open").count() === 0, "A layout closed by hand stays closed after visiting another page");
+  await jobsPage.getByRole("button", { name: /^Projects/ }).click();
+  await jobsPage.getByRole("button", { name: "Open Layout", exact: true }).click();
+  const confirm = jobsPage.getByRole("button", { name: /^Confirm open Layout/ });
+  if (await confirm.count()) await confirm.click();
+  await jobsPage.locator(".sys-block-open").first().waitFor({ timeout: 3000 }).catch(() => {});
+  check(await jobsPage.locator("#input-W").inputValue() === "5000" && await jobsPage.locator(".sys-block-open").count() === 1,
+    "Opening a project opens its best layout");
+  await jobs.close();
+
   check(!errors.length, `No application exceptions: ${errors.join("; ")}`);
   console.log(`Browser journeys passed: ${checks} assertions. Artifacts: ${output}`);
 } finally {

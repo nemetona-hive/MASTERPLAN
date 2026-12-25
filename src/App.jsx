@@ -285,7 +285,10 @@ function App() {
     appState: { sh, sym, grItems },
     appDefaults: { sh: DEFAULT_SH, sym: DEFAULT_SYM, grItems: DEFAULT_GR },
     applyAppState: (owner, app) => {
-      if (owner === "pattern-layout") setSh(app.sh && typeof app.sh === "object" ? { ...DEFAULT_SH, ...app.sh } : DEFAULT_SH);
+      if (owner === "pattern-layout") {
+        setSh(app.sh && typeof app.sh === "object" ? { ...DEFAULT_SH, ...app.sh } : DEFAULT_SH);
+        setLayoutPanelsOpen(o => ({ ...o, ready: false }));
+      }
       if (owner === "symmetric-layout") setSym(app.sym && typeof app.sym === "object" ? { ...DEFAULT_SYM, ...app.sym } : DEFAULT_SYM);
       if (owner === "golden-ratio") setGrItems(Array.isArray(app.grItems) ? app.grItems : DEFAULT_GR);
     }

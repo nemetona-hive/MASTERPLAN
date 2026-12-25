@@ -815,7 +815,7 @@ export function LayoutPanel({ layout, result, hoveredType, isBest, setHoveredTyp
       </div>
       {isOpen && (
         <Stack id={`panel-${layout.id}-body`} className="panel-body" gap={2}>
-          {layout.renderControls && React.createElement(layout.renderControls, { state: layout.getState(), setState: layout.setState })}
+          {layout.renderControls && React.createElement(layout.renderControls, layout.controlProps)}
           {result.summaryRows.length > 0 && <PanelSummary rows={result.summaryRows} hoveredType={hoveredType} setHoveredType={setHoveredType} grouped={!!layout.summaryGroupTitles} groupTitles={layout.summaryGroupTitles} />}
           {result.rows.length > 0 && (
             <LayoutVisualization
@@ -823,7 +823,7 @@ export function LayoutPanel({ layout, result, hoveredType, isBest, setHoveredTyp
               hoveredType={hoveredType}
               setHoveredType={setHoveredType}
               rowStart={rowStart}
-              onLargePreview={onLargePreview ? () => onLargePreview(layout, result) : null}
+              onLargePreview={onLargePreview ? () => onLargePreview(layout.id) : null}
             />
           )}
         </Stack>

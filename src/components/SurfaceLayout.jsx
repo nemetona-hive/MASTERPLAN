@@ -1,6 +1,6 @@
 import { React } from "../react-globals.js";
 import { LAYOUT_REGISTRY } from "../Controls.jsx";
-import { ControlPanel, NumInput, Row, SegGroup, SelectedPresetDetail, Stack, clampNumber, isMobileViewport, useDocHistory, Modal } from "../shared.jsx";
+import { ControlPanel, NumInput, Row, SegGroup, SelectedPresetDetail, Stack, isMobileViewport, useDocHistory, Modal } from "../shared.jsx";
 import { ManagePresetsButton, PresetField, PresetManager, usePresetLibrary } from "./PresetLibrary.jsx";
 import { useSessionState } from "../utils/session-state.js";
 import { LayoutEmptyState, LayoutPanel, LayoutVisualization, PanelSummary, PreviewSection } from "../Visualization.jsx";
@@ -13,12 +13,6 @@ const hasValue = value => value !== "" && value !== null && value !== undefined;
 const validDimension = (value, min, max) => {
   const parsed = parseMeasurement(value);
   return Number.isFinite(parsed) && parsed >= min && parsed <= max;
-};
-// Blank or unparseable is missing, not the minimum: a layout drawn for a value
-// nobody entered is worse than none.
-const clampOptionalDimension = (value, min, max) => {
-  const n = parseMeasurement(value);
-  return Number.isFinite(n) ? clampNumber(n, min, max, min) : "";
 };
 const dimensionsMatch = (actual, expected) => parseMeasurement(actual) === parseMeasurement(expected);
 
@@ -70,9 +64,6 @@ function getSurfaceReadiness(sh) {
 }
 
 export function SheetSurfaceLayout({ sh, setSh, panelOpen, setPanelOpen }) {
-  /* Most fields belong to the readiness model or LayoutSettings; only these
-     two feed the per-layout control adapters below. */
-  const { offset, s4Long } = sh;
   const readiness = getSurfaceReadiness(sh);
   const rowStart = sh.rowStart || "top";
   // A type such as "full" exists in every system. Keep its owner alongside
@@ -82,7 +73,10 @@ export function SheetSurfaceLayout({ sh, setSh, panelOpen, setPanelOpen }) {
 
   const [activeMaterial, setActiveMaterial] = useSessionState("SurfaceLayout.jsx:activeMaterial", null);
   const [activeSurface, setActiveSurface] = useSessionState("SurfaceLayout.jsx:activeSurface", null);
-  const [largePreview, setLargePreview] = React.useState(null);
+  // The layout shown in the large preview, by id. A size cleared inside it takes
+  // the layouts away, and it closes for good rather than waiting to come back.
+  const [largeId, setLargeId] = React.useState(null);
+  if (largeId && !readiness.ready) setLargeId(null);
 
   // Selection describes the values, not focus timing. A dropdown applies both
   // dimensions while its input still owns focus; that input can later blur and
@@ -117,9 +111,9 @@ export function SheetSurfaceLayout({ sh, setSh, panelOpen, setPanelOpen }) {
   }, [printList]);
 
   React.useEffect(() => { setPrintList(null); }, [sh]);
+  // Kept as one element, or every hover redraws the hidden sheet's drawing too.
+  const printSheet = React.useMemo(() => <CutListSheet list={printList} />, [printList]);
 
-  const openLargePreview = (layout, result) => setLargePreview({ layout, result });
-  const closeLargePreview = () => setLargePreview(null);
   const hoveredTypeFor = layoutId => hoveredHighlight?.layoutId === layoutId ? hoveredHighlight.type : null;
   const setHoveredTypeFor = layoutId => type => setHoveredHighlight(type ? { layoutId, type } : null);
 
@@ -150,60 +144,36 @@ export function SheetSurfaceLayout({ sh, setSh, panelOpen, setPanelOpen }) {
     [activeSurface, surface.presets, sh.W, sh.H]);
   /* eslint-enable react-hooks/exhaustive-deps */
 
-  const setShField = (key, normalize = v => v) => value => {
-    const normalized = normalize(value);
-    setSh(s => ({ ...s, [key]: normalized }));
-  };
+  // A field that commits what it already holds (a click in and out) is not an
+  // edit: the same document back means no recompute and the staged sheet stays.
+  const setField = key => value => setSh(s => s[key] === value ? s : { ...s, [key]: value });
 
-  const setMat = k => setShField(k, v => clampOptionalDimension(v, 100, 8000));
-  const setSurf = k => value => {
-    const normalized = clampOptionalDimension(value, 100, 50000);
-    setSh(s => ({ ...s, [k]: normalized }));
-  };
-  const setS2PanelState = patch => setSh(s => ({ ...s, offset: patch.offset !== undefined ? patch.offset : s.offset }));
-  const setS4PanelState = patch => setSh(s => ({ ...s,
-    s4Long: patch.s4Long !== undefined ? patch.s4Long : s.s4Long
-  }));
-  // s1 and s3 have no per-panel state; the fallbacks below cover them.
-  const stateGetters = { s2: () => ({ offset }), s4: () => ({ s4Long }) };
-  const stateSetters = { s2: setS2PanelState, s4: setS4PanelState };
-  const layoutRegistry = LAYOUT_REGISTRY.map(sys => ({
-    ...sys,
-    description: getDescription(sys.id, sh),
-    getState: stateGetters[sys.id] || (() => ({})),
-    setState:  stateSetters[sys.id] || (() => {})
-  }));
-  // Each compute() runs a full simulate() pass, so all four together are by far
-  // the most expensive thing on this page. They depend only on `sh`, which is
-  // replaced wholesale by setSh — so keying the memo on it skips the work for
-  // renders driven by hover, panel collapse, preset flashes and the like.
-  const computedResults = React.useMemo(
-    () => readiness.ready ? LAYOUT_REGISTRY.map(sys => sys.compute(sh)) : [],
-    [sh, readiness.ready]
-  );
-  const panelResults      = readiness.ready
-    ? layoutRegistry.map((layout, i) => ({ layout, result: computedResults[i] }))
-    : [];
-  const panelResultsById  = panelResults.reduce((acc, p) => { acc[p.layout.id] = p; return acc; }, {});
-  const comparableResults = panelResults.filter(p => p.layout.includeInBest && p.result.valid);
-  const best = comparableResults.length ? Math.min(...comparableResults.map(p => p.result.stats.stockPanels)) : Infinity;
-  const firstBestId = comparableResults.find(p => p.result.stats.stockPanels === best)?.layout.id || null;
-  const wasReadyRef = React.useRef(false);
+  // All four together are the most expensive thing on this page and depend only
+  // on `sh`, so hovers, folds and preset flashes reuse them.
+  const layouts = React.useMemo(() => readiness.ready ? LAYOUT_REGISTRY.map(sys => ({
+    layout: { ...sys, description: getDescription(sys.id, sh), controlProps: { sh, setField } },
+    result: sys.compute(sh)
+  })) : [], [sh, readiness.ready]); // eslint-disable-line react-hooks/exhaustive-deps
+  const comparable = layouts.filter(p => p.result.valid);
+  const best = Math.min(...comparable.map(p => p.result.stats.stockPanels));
+  const firstBestId = comparable.find(p => p.result.stats.stockPanels === best)?.layout.id || null;
+  const large = layouts.find(p => p.layout.id === largeId);
 
+  /* The best layout opens when the sizes become valid. Whether they already
+     were is kept with the open panels, in App, so leaving the page and coming
+     back does not open a layout the user closed; opening a project clears it. */
   React.useEffect(() => {
-    const becameReady = readiness.ready && !wasReadyRef.current;
-    wasReadyRef.current = readiness.ready;
-    if (!becameReady || !firstBestId) return;
-    setPanelOpen(current => ({ ...current, [firstBestId]: true }));
+    setPanelOpen(o => !!o.ready === readiness.ready ? o
+      : { ...o, ready: readiness.ready, ...(readiness.ready && firstBestId ? { [firstBestId]: true } : {}) });
   }, [firstBestId, readiness.ready, setPanelOpen]);
 
   return (
     <>
       <Stack id="data-control" className="data-control" gap={4}>
         <ProjectSection />
-        <MaterialCard sh={sh} library={material} onChange={setMat}
+        <MaterialCard sh={sh} library={material} onChange={setField}
           showRequired={readiness.started} missing={readiness.missing} />
-        <SurfaceCard sh={sh} library={surface} onChange={setSurf}
+        <SurfaceCard sh={sh} library={surface} onChange={setField}
           showRequired={readiness.started} missing={readiness.missing} />
         {readiness.ready && (
           <button type="button" className="num-btn pattern-results-link"
@@ -217,31 +187,27 @@ export function SheetSurfaceLayout({ sh, setSh, panelOpen, setPanelOpen }) {
         )}
         {readiness.ready && (
           <ControlPanel id="control-settings" title="Settings" open={settingsOpen} setOpen={setSettingsOpen}>
-            <LayoutSettings sh={sh} setField={setShField} setSh={setSh} markStep={markStep} />
+            <LayoutSettings sh={sh} setField={setField} setSh={setSh} markStep={markStep} />
           </ControlPanel>
         )}
       </Stack>
-      <CutListSheet list={printList} />
+      {printSheet}
       <div id="data-preview" className="data-preview" role="region" aria-label="Pattern layout results" tabIndex={-1}>
         <PreviewSection 
           id="pattern-layouts" 
           title="Pattern Layouts"
           description="Compare four row-based layouts using the selected surface and material."
         >
-          {readiness.ready ? ["s1", "s2", "s3", "s4"].map(id => {
-            const panel = panelResultsById[id];
-            if (!panel) return null;
-            return (
-              <LayoutPanel key={id} layout={panel.layout} result={panel.result}
-                hoveredType={hoveredTypeFor(id)} setHoveredType={setHoveredTypeFor(id)}
-                rowStart={rowStart}
-                open={panelOpen[id]}
-                setOpen={v => setPanelOpen(s => ({ ...s, [id]: v }))}
-                onLargePreview={openLargePreview}
-                onPrint={() => setPrintList(buildCutList(panel.result, sh, panel.layout))}
-                isBest={panel.layout.includeInBest && panel.result.valid && panel.result.stats.stockPanels === best} />
-            );
-          }) : (
+          {readiness.ready ? layouts.map(({ layout, result }) => (
+            <LayoutPanel key={layout.id} layout={layout} result={result}
+              hoveredType={hoveredTypeFor(layout.id)} setHoveredType={setHoveredTypeFor(layout.id)}
+              rowStart={rowStart}
+              open={panelOpen[layout.id]}
+              setOpen={v => setPanelOpen(s => ({ ...s, [layout.id]: v }))}
+              onLargePreview={setLargeId}
+              onPrint={() => setPrintList(buildCutList(result, sh, layout))}
+              isBest={result.valid && result.stats.stockPanels === best} />
+          )) : (
             <LayoutEmptyState
               message={!readiness.started
                 ? "Choose a material preset or enter material dimensions to begin."
@@ -260,24 +226,22 @@ export function SheetSurfaceLayout({ sh, setSh, panelOpen, setPanelOpen }) {
 
       <PresetManager library={material} />
       <PresetManager library={surface} />
-      {readiness.ready && largePreview && (() => {
-        const currentResult = panelResultsById[largePreview.layout.id]?.result || largePreview.result;
-        return (
+      {large && (
           <Modal
-            title={`Large layout preview — ${largePreview.layout.title}`}
-            onClose={closeLargePreview}
+            title={`Large layout preview — ${large.layout.title}`}
+            onClose={() => setLargeId(null)}
             className="mp-modal-large">
                 <Stack gap={4}>
                   {/* ── 1. TOP: Summary Bar ── */}
-                  {currentResult.summaryRows.length > 0 &&
+                  {large.result.summaryRows.length > 0 &&
                     <div className="summary-grid">
-                      <PanelSummary rows={currentResult.summaryRows} hoveredType={hoveredTypeFor(largePreview.layout.id)} setHoveredType={setHoveredTypeFor(largePreview.layout.id)} />
+                      <PanelSummary rows={large.result.summaryRows} hoveredType={hoveredTypeFor(largeId)} setHoveredType={setHoveredTypeFor(largeId)} />
                     </div>
                   }
                   
                   {/* ── 2. MIDDLE: Visualization ── */}
                     <div className="large-layout-vis-wrap data-preview">
-                      <LayoutVisualization result={currentResult} hoveredType={hoveredTypeFor(largePreview.layout.id)} setHoveredType={setHoveredTypeFor(largePreview.layout.id)} rowStart={rowStart} maxHeight={1000} alwaysShowLabels={true} onLargePreview={closeLargePreview} />
+                      <LayoutVisualization result={large.result} hoveredType={hoveredTypeFor(largeId)} setHoveredType={setHoveredTypeFor(largeId)} rowStart={rowStart} maxHeight={1000} alwaysShowLabels={true} onLargePreview={() => setLargeId(null)} />
                     </div>
 
                   {/* ── 3. BOTTOM: 3-Column Dashboard Split ── */}
@@ -285,14 +249,14 @@ export function SheetSurfaceLayout({ sh, setSh, panelOpen, setPanelOpen }) {
                     
                     {/* Column 1: Material & Surface (25%) */}
                     <Stack gap={4} className="u-hide-mobile">
-                      <MaterialCard sh={sh} library={material} onChange={setMat} idPrefix="large-" manage={false} />
-                      <SurfaceCard sh={sh} library={surface} onChange={setSurf} idPrefix="large-" manage={false} />
+                      <MaterialCard sh={sh} library={material} onChange={setField} idPrefix="large-" manage={false} />
+                      <SurfaceCard sh={sh} library={surface} onChange={setField} idPrefix="large-" manage={false} />
                     </Stack>
 
                     {/* Column 2: Layout Engine (25%) */}
                     <ControlPanel id="control-settings-large" title="Layout Engine" open={true} noToggle className="form-section-card u-hide-mobile">
                       <div className="panel-data">
-                        <LayoutSettings sh={sh} setField={setShField} setSh={setSh} markStep={markStep} idPrefix="large-" />
+                        <LayoutSettings sh={sh} setField={setField} setSh={setSh} markStep={markStep} idPrefix="large-" />
                       </div>
                     </ControlPanel>
 
@@ -300,30 +264,7 @@ export function SheetSurfaceLayout({ sh, setSh, panelOpen, setPanelOpen }) {
                     <Stack gap={4}>
                       <ControlPanel id="control-stats-large" title="Detailed Statistics" open={true} noToggle className="form-section-card">
                         <div className="panel-data">
-                          {(() => {
-                            const r = currentResult.rows;
-                            const firstRow = rowStart === "bottom" ? r[r.length - 1] : r[0];
-                            const lastRow  = rowStart === "bottom" ? r[0] : r[r.length - 1];
-                            return (
-                              <>
-                                <Row 
-                                  label={sh.direction === "V" ? "Total columns" : "Total rows"} 
-                                  value={r.length} 
-                                  unit={sh.direction === "V" ? "cols" : "rows"} 
-                                />
-                                <Row 
-                                  label={sh.direction === "V" ? "Left column width" : "Top row width"} 
-                                  value={firstRow?.h ?? "—"}
-                                  unit="mm" 
-                                />
-                                <Row 
-                                  label={sh.direction === "V" ? "Right column width" : "Bottom row width"} 
-                                  value={lastRow?.h ?? "—"}
-                                  unit="mm" 
-                                />
-                              </>
-                            );
-                          })()}
+                          {largeStats(large.result.rows, sh).map(row => <Row key={row.label} {...row} />)}
                         </div>
                       </ControlPanel>
                     </Stack>
@@ -331,10 +272,21 @@ export function SheetSurfaceLayout({ sh, setSh, panelOpen, setPanelOpen }) {
                   </div>
                 </Stack>
           </Modal>
-        );
-      })()}
+      )}
     </>
   );
+}
+
+/* The large preview's rows: how many, and the first and last as drawn. */
+function largeStats(rows, { direction, rowStart }) {
+  const isV = direction === "V";
+  const width = row => row ? Math.round(row.h * 100) / 100 : "—";
+  const [first, last] = rowStart === "bottom" ? [rows.at(-1), rows[0]] : [rows[0], rows.at(-1)];
+  return [
+    { label: isV ? "Total columns" : "Total rows", value: rows.length, unit: isV ? "cols" : "rows" },
+    { label: isV ? "Left column width" : "Top row width", value: width(first), unit: "mm" },
+    { label: isV ? "Right column width" : "Bottom row width", value: width(last), unit: "mm" }
+  ];
 }
 
 function LayoutSettings({ sh, setField, setSh, markStep, idPrefix = "" }) {
@@ -343,10 +295,7 @@ function LayoutSettings({ sh, setField, setSh, markStep, idPrefix = "" }) {
   // those choices rather than making them silently disappear on first open.
   const separateGaps = sh.separateGaps ?? (horizontalGap !== "" || verticalGap !== "");
   const rowStart = sh.rowStart || "top";
-  const psRaw = sh.patternStart;
-  const patternStart = psRaw || (direction === "V" ? "bottom" : "left");
-  
-  const set = k => setField(k);
+  const patternStart = sh.patternStart || (direction === "V" ? "bottom" : "left");
 
   return (
     <Stack gap={3}>
@@ -380,7 +329,7 @@ function LayoutSettings({ sh, setField, setSh, markStep, idPrefix = "" }) {
           <Stack gap={1} className="ctrl-lbl">
             <span className="ctrl-sublbl">{direction === "V" ? "Column order" : "Row order"}</span>
             <SegGroup id={`${idPrefix}ctrl-row-order`} label={direction === "V" ? "Column order" : "Row order"}
-              value={rowStart} onChange={v => setSh(st => ({ ...st, rowStart: v }))}
+              value={rowStart} onChange={v => { markStep(direction === "V" ? "Column order" : "Row order"); setField("rowStart")(v); }}
               options={direction === "V"
                 ? [["top", "R1 Left"], ["bottom", "R1 Right"]]
                 : [["top", "R1 top"], ["bottom", "R1 bottom"]]} />
@@ -388,7 +337,7 @@ function LayoutSettings({ sh, setField, setSh, markStep, idPrefix = "" }) {
           <Stack gap={1} className="ctrl-lbl">
             <span className="ctrl-sublbl">Layout Start</span>
             <SegGroup id={`${idPrefix}ctrl-pattern-start`} label="Layout start"
-              value={patternStart} onChange={v => setSh(st => ({ ...st, patternStart: v }))}
+              value={patternStart} onChange={v => { markStep("Layout start"); setField("patternStart")(v); }}
               options={direction === "V"
                 ? [["bottom", "bottom"], ["top", "top"]]
                 : [["left", "left"], ["right", "right"]]} />
@@ -397,7 +346,7 @@ function LayoutSettings({ sh, setField, setSh, markStep, idPrefix = "" }) {
       </div>
       <div className="layout-setting-card">
         <Stack gap={3}>
-          <NumInput id={`${idPrefix}input-gap`} label="Gap (mm)" value={gap} onChange={set("gap")} min={0} />
+          <NumInput id={`${idPrefix}input-gap`} label="Gap (mm)" value={gap} onChange={setField("gap")} min={0} />
           <Stack gap={1} className="ctrl-lbl">
             <span className="ctrl-sublbl">Gap direction</span>
             <SegGroup id={`${idPrefix}ctrl-gap-direction`} label="Gap direction"
@@ -410,16 +359,16 @@ function LayoutSettings({ sh, setField, setSh, markStep, idPrefix = "" }) {
           {separateGaps && (
             <Stack gap={2}>
               <NumInput id={`${idPrefix}input-horizontal-gap`} label="Horizontal gap (mm)" value={horizontalGap}
-                onChange={set("horizontalGap")} min={0} />
+                onChange={setField("horizontalGap")} min={0} />
               <NumInput id={`${idPrefix}input-vertical-gap`} label="Vertical gap (mm)" value={verticalGap}
-                onChange={set("verticalGap")} min={0} />
+                onChange={setField("verticalGap")} min={0} />
             </Stack>
           )}
         </Stack>
       </div>
-      <NumInput id={`${idPrefix}input-minJ`}     label="Min usable length (mm)" value={minJ}     onChange={set("minJ")} />
+      <NumInput id={`${idPrefix}input-minJ`}     label="Min usable length (mm)" value={minJ}     onChange={setField("minJ")} />
       <NumInput id={`${idPrefix}input-startOff`} label="R1 start point (mm)" value={startOff}
-        onChange={v => setField("startOff", v => Math.min(v, Math.max(1, PPi) - 1))(v)} min={0} />
+        onChange={setField("startOff")} min={0} max={Math.max(1, PPi) - 1} />
     </Stack>
   );
 }
