@@ -83,6 +83,15 @@
 .viz-legend-icon { color: var(--brand); font-size: var(--fs-md); }
 .viz-legend-icon--upright { writing-mode: horizontal-tb; }
 
+/* A phone's drawing takes the full width, with both dimensions under it: beside
+   a shallow one the upright text was taller than the drawing, and left a gap.
+   Not on a printed sheet, whose page can be as narrow as a phone. */
+@media (max-width: 768px), (max-height: 500px) and (max-width: 950px) {
+  .viz-card:not(.doc-sheet *) { grid-template-columns: minmax(0, 1fr); }
+  .viz-legend-v:not(.doc-sheet *) { order: 1; }
+  .viz-legend-v-text:not(.doc-sheet *) { flex-direction: row; writing-mode: horizontal-tb; white-space: normal; }
+}
+
 /* Dimension legend row */
 .viz-legends {
   grid-column: 1;

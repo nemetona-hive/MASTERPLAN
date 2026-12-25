@@ -4642,6 +4642,12 @@ input[type="range"]:focus-visible {
 .viz-legend-icon { color: var(--brand); font-size: var(--fs-md); }
 .viz-legend-icon--upright { writing-mode: horizontal-tb; }
 
+@media (max-width: 768px), (max-height: 500px) and (max-width: 950px) {
+  .viz-card:not(.doc-sheet *) { grid-template-columns: minmax(0, 1fr); }
+  .viz-legend-v:not(.doc-sheet *) { order: 1; }
+  .viz-legend-v-text:not(.doc-sheet *) { flex-direction: row; writing-mode: horizontal-tb; white-space: normal; }
+}
+
 .viz-legends {
   grid-column: 1;
   display: flex;

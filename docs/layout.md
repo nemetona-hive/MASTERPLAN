@@ -253,6 +253,8 @@ is what makes the identity key sound — keep it that way.
   element. Pass `toggleOnTap: false` where a tap already means something — the layout
   segments use it, because the `<g>` above them already handles selection
 - `RangeSlider` starts locked; distinguishes horizontal drag (slider) from vertical swipe (scroll) on mobile. The browser moves the thumb to the finger before the two can be told apart, so a swipe puts the value back. An empty value is drawn at the low end, where a browser would draw it halfway
+- On a phone a layout drawing takes the full width and both its dimensions sit
+  under it (the user's choice, 2026-12-25). Printed sheets keep the upright one
 - Large Preview modal is optimized for mobile by hiding non-essential controls and prioritizing visualization and statistics.
 
 
