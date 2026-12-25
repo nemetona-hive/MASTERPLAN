@@ -55,7 +55,15 @@ describe("the gypsum page", () => {
     expect(sheetsNeeded()).toBe("12");
     expect(screen.getByText("Walls A, C")).toBeTruthy();
     expect(screen.getByText("Walls B, D")).toBeTruthy();
-    expect(document.querySelectorAll(".gyp-surface svg[role='img']")).toHaveLength(2);
+    expect(document.querySelectorAll(".gyp-surface svg.viz-svg")).toHaveLength(2);
+  });
+
+  it("lets a screen reader into a drawing whose rows can be ticked", () => {
+    render(<SheetGypsum />);
+    fillRoom();
+    // An "img" hides everything in it, the checkboxes included.
+    const box = screen.getAllByRole("checkbox", { name: "R1 counted" })[0];
+    expect(box.closest("svg").getAttribute("role")).toBe("group");
   });
 
   it("counts a full board for every piece when asked", () => {
@@ -197,7 +205,7 @@ describe("the gypsum page", () => {
     fillRoom();
     fireEvent.click(screen.getByText("Walls + ceiling"));
     expect(screen.getByText("Ceiling")).toBeTruthy();
-    expect(document.querySelectorAll(".gyp-surface svg[role='img']")).toHaveLength(3);
+    expect(document.querySelectorAll(".gyp-surface svg.viz-svg")).toHaveLength(3);
   });
 
   it("switches to a single wall", () => {

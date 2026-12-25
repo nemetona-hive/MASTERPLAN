@@ -292,17 +292,7 @@ describe("a layout panel's open state", () => {
   const layout = { id: "s1", title: "Straight layout", icon: null, description: "" };
   const result = () => computeS1({ ...VALID_SH, direction: "H" });
 
-  it("keeps its own when nothing is passed", () => {
-    // Uncontrolled: `open` seeds the first render and nothing more.
-    render(<LayoutPanel layout={{ ...layout, defaultOpen: false }} result={result()}
-      hoveredType={null} setHoveredType={() => {}} />);
-    expect(document.querySelector(".panel-body")).toBeNull();
-
-    fireEvent.click(document.querySelector(".sys-disclosure"));
-    expect(document.querySelector(".panel-body")).toBeTruthy();
-  });
-
-  it("obeys the caller when both open and setOpen are passed", () => {
+  it("is the caller's", () => {
     const seen = [];
     const { rerender } = render(
       <LayoutPanel layout={layout} result={result()} hoveredType={null} setHoveredType={() => {}}

@@ -99,12 +99,6 @@
 	white-space: nowrap;
 }
 
-/* The example lunch, lighter than the browser's own grey, which is too faint
-   here to read. */
-.ts-input::placeholder {
-	color: var(--text-subtle);
-}
-
 /* Duration / Decimal cells ------------------------------------------------ */
 
 .ts-duration,

@@ -15,7 +15,7 @@ shared.jsx        → Icon, RangeSlider, NumInput, Section, ControlPanel, Row,
                     useDialogFocus, useDropdownKeyboard, useDocHistory,
                     useLinkedCardHighlight, getLinkedCardTone, getLinkedCardMarker,
                     isMobileViewport, canHover, safeSaveStaticDefaults, getBuildId,
-                    toNumber, clampNumber
+                    toNumber
 Visualization.jsx → PanelSummary, LayoutVisualization, LayoutPanel, PreviewSection
 Controls.jsx      → LAYOUT_REGISTRY
 utils/timesheet.js→ parseTime, parseLunch, fmtHHMM, fmtDecimal
@@ -123,11 +123,10 @@ gap: field undo never saw them, so it stepped past both the button and the
 size typed before it.
 
 Both files are ported from MONEYFLOW, and both headers list what was left
-behind. The short version for this pair: there is no `markDirty`, because
-nothing here persists — and nothing is going to. See
-[What this app deliberately does not keep](deploying.md#what-this-app-deliberately-does-not-keep).
-That makes undo the **only** way back from a destructive action: there is no
-file to restore from behind it.
+behind. The short version for this pair: there is no `markDirty`, because a
+project's autosave watches the state itself, and an undo changes it like any
+other edit ([projects](deploying.md)). Undo is the **only** way back from a
+destructive action: a project keeps the current values, not earlier ones.
 
 Each module publishes its own read model — `fieldUndoState`, `docUndoState` —
 and a `subscribe*` to go with it. The header pair is the only reader today. A
@@ -140,13 +139,13 @@ same thing would be a cost with no reader.
 | Global | Purpose |
 |---|---|
 | `PAGES` | Navigation page definitions (id, label, title, desc, icon, noNav) — a flat list |
-| `SYSTEMS` | Layout system metadata (id, title, icon, subtitle — subtitle can be a function) |
+| `SYSTEMS` | Layout system metadata (id, title, subtitle — subtitle can be a function) |
 | `DEFAULT_SH` | Initial surface-layout state. Job dimensions (W, H, PPi, PLa) are blank; layout choices and engine settings have defaults. |
 | `DEFAULT_SYM` | Initial symmetric-layout state. Room and panel widths are blank; layout choices retain defaults. |
 | `DEFAULT_GR` | Default items for golden ratio tool |
 | `ICONS` | Map of icon name → FontAwesome class string (defined in config.js) |
 | `PAL_CLASSES` | Palette class for whole pieces (`s1` — Straight, Shifted and Stepped deliberately share one colour) |
-| `fmt` | Formatting helpers: fmt.decimals(v,n), fmt.area(v), fmt.decimal(v), fmt.mm(v). Renders `—` for a non-finite value rather than letting `.toFixed()` print `NaN` next to a unit |
+| `fmt` | Formatting helpers: fmt.decimals(v,n), fmt.decimal(v), fmt.mm(v). Renders `—` for a non-finite value rather than letting `.toFixed()` print `NaN` next to a unit |
 | `SUMMARY_LABELS` | Label maps for result summary rows (s0, s1s2s3, s4 keys) |
 | `computeS0` | Symmetric layout compute (takes sym state) |
 | `computeS1/S2/S3/S4` | Surface layout computes (each takes sh state) |
@@ -180,7 +179,7 @@ same thing would be a cost with no reader.
 
 **grItems (golden ratio items)**
 ```js
-[{ id, value, suffix, saved, savedCommitted }]
+[{ id, value, suffix }]
 // id = "a"|"b"|"c"|"d", PHI = 1.6180339887499
 ```
 

@@ -28,22 +28,11 @@ const ICONS = {
   "golden-phi": "fa-solid fa-dharmachakra",     // Nav: Golden Ratio
   "guider": "fa-solid fa-book-open",             // Nav: Guider
 
-  // Layout system title icons
-  "s0": "fa-solid fa-0",                // S0: Symmetric layout
-  "s1": "fa-solid fa-1",                // S1: Straight layout
-  "s2": "fa-solid fa-2",                // S2: Shifted layout
-  "s3": "fa-solid fa-3",                // S3: Stepped layout
-  "s4": "fa-solid fa-4",                // S4: Long-Short
-
-  // Best layout badge
-  "best-badge": "fa-solid fa-star-of-david",             // Best layout indicator
-
   // Timesheet
   "clock": "fa-solid fa-clock",                     // Timesheet page
 
   // Pipe Wrap
   "ring": "fa-solid fa-circle-notch",                       // Pipe Wrap page
-  "palette": "fa-solid fa-palette",                         // Theme toggle
 
   // Cut list export — the browser's print dialog is the PDF writer
   "print": "fa-solid fa-file-pdf",
@@ -72,31 +61,22 @@ const PAL_CLASSES = {
   s1: ["color-s1"]
 };
 
-// System definitions. Only id/icon/title/subtitle are read (Controls.jsx builds
+// System definitions. Only id/title/subtitle are read (Controls.jsx builds
 // LAYOUT_REGISTRY, getDescription resolves subtitle) — keep this shape minimal.
 const SYSTEMS = [{
-  id: 0,
-  icon: "s0",
-  title: "Symmetric layout",
-  subtitle: "equal edge pieces, full pieces in center"
-}, {
   id: 1,
-  icon: "s1",
   title: "Straight layout",
   subtitle: "remainder carries over to next row"
 }, {
   id: 2,
-  icon: "s2",
   title: "Shifted layout",
   subtitle: (offset) => `offset ${offset.toFixed(2)} \xD7 panel length`
 }, {
   id: 3,
-  icon: "s3",
   title: "Stepped layout",
   subtitle: "offset +\u2153 per row (0 \u2192 \u2153 \u2192 \u2154 \u2192 0\u2026)"
 }, {
   id: 4,
-  icon: "s4",
   title: "Long-Short",
   subtitle: (s4Long) => `long ${s4Long}mm / short auto`
 }];
@@ -109,7 +89,6 @@ const fmtFixed = (v, d) => Number.isFinite(Number(v)) ? Number(v).toFixed(d) : "
 const fmt = {
   mm: (v) => fmtFixed(v, 0),
   decimal: (v) => fmtFixed(v, 1),
-  area: (v) => fmtFixed(v, 2),
   decimals: (v, d) => fmtFixed(v, d)
 };
 

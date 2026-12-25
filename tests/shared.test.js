@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { clampNumber, safeSaveStaticDefaults, toNumber } from "../src/shared.jsx";
+import { safeSaveStaticDefaults, toNumber } from "../src/shared.jsx";
 
 // The number coercions guard every dimension field in the app: whatever a user
 // types has to become a number the layout maths can divide by, or a fallback —
@@ -27,27 +27,6 @@ describe("toNumber", () => {
     }
     expect(toNumber("abc", 7)).toBe(7);
     expect(toNumber(Infinity, 7)).toBe(7);
-  });
-});
-
-describe("clampNumber", () => {
-  it("holds a value inside its range", () => {
-    expect(clampNumber(50, 0, 100)).toBe(50);
-    expect(clampNumber(-10, 0, 100)).toBe(0);
-    expect(clampNumber(150, 0, 100)).toBe(100);
-    expect(clampNumber(0, 0, 100)).toBe(0);
-    expect(clampNumber(100, 0, 100)).toBe(100);
-  });
-
-  it("falls back to the minimum when the input is not a number", () => {
-    expect(clampNumber("", 10, 100)).toBe(10);
-    expect(clampNumber("abc", 10, 100)).toBe(10);
-    expect(clampNumber(null, 10, 100)).toBe(10);
-  });
-
-  it("honours an explicit fallback, still clamped", () => {
-    expect(clampNumber("", 10, 100, 50)).toBe(50);
-    expect(clampNumber("abc", 10, 100, 500)).toBe(100);
   });
 });
 

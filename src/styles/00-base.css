@@ -365,6 +365,12 @@ input[type=range]:active::-webkit-slider-thumb {
 /* The two rules that used to live here hid the number spinner and its Firefox
    equivalent. Every numeric field is type="text" now — see NumInput — so there
    is no spinner to hide and no type=number left for a selector to match. */
+/* An example in an empty field. The browser's own grey is one shade in every
+   theme, too faint to read in either. */
+::placeholder {
+	color: var(--text-subtle);
+}
+
 .num-input:focus {
 	box-shadow: inset 0 0 0 1px var(--brand), 0 0 0 2px var(--border-strong);
 	outline: none;

@@ -108,10 +108,6 @@ export function toNumber(value, fallback = 0) {
   return Number.isFinite(n) ? n : fallback;
 }
 
-export function clampNumber(value, min, max, fallback = min) {
-  return Math.min(max, Math.max(min, toNumber(value, fallback)));
-}
-
 export function useTimedState(initialValue, defaultDelay = 2500) {
   const [value, setValue] = React.useState(initialValue);
   const timerRef = React.useRef(null);

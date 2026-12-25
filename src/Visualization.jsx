@@ -561,7 +561,8 @@ export function LayoutVisualization({ result, hoveredType, setHoveredType, rowSt
             ref={svgRef}
             viewBox={`0 0 ${totalVW} ${totalVH}`}
             preserveAspectRatio="xMidYMid meet"
-            role="img"
+            /* An "img" hides what is in it, and the row checkboxes must be found. */
+            role={onRowToggle ? "group" : "img"}
             aria-label={svgLabel}
             className="viz-svg"
             onClick={() => { setSelectedKey(null); setSelectedSourceId(null); }}
@@ -772,11 +773,8 @@ export function LayoutVisualization({ result, hoveredType, setHoveredType, rowSt
   );
 }
 
-export function LayoutPanel({ layout, result, hoveredType, isBest, setHoveredType, rowStart = "top", noToggle = false, open: openProp, setOpen: setOpenProp, onLargePreview, onPrint }) {
-  const [openLocal, setOpenLocal] = React.useState(layout.defaultOpen !== false);
-  const isControlled = openProp !== undefined && setOpenProp !== undefined;
-  const isOpen = noToggle ? true : (isControlled ? openProp : openLocal);
-  const setOpen = isControlled ? setOpenProp : setOpenLocal;
+export function LayoutPanel({ layout, result, hoveredType, isBest, setHoveredType, rowStart = "top", noToggle = false, open = false, setOpen, onLargePreview, onPrint }) {
+  const isOpen = noToggle || open;
   const unavailableReason = result.valid ? null : result.reason
     || (result.capped ? result.summaryRows[0]?.label : null)
     || "This layout cannot be calculated with these dimensions.";
