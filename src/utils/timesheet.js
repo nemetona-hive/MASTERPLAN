@@ -39,9 +39,9 @@ export function parseLunch(raw) {
   if (!raw || !raw.trim()) return 0;
   const s = raw.trim();
   // The one rule that differs from parseTime: a lunch break is normally spoken
-  // in minutes, so ".30" is half an hour, not half past midnight. Checked
-  // before the comma is normalised so ",30" stays unparseable.
-  const dotPrefix = s.match(/^\.(\d+)$/);
+  // in minutes, so ".30" is half an hour, not half past midnight. ",30" too:
+  // it is what a phone's number keys type where the decimal mark is a comma.
+  const dotPrefix = s.match(/^[.,](\d+)$/);
   if (dotPrefix) return +dotPrefix[1];
   return parseHHMM(s.replace(',', '.'));
 }

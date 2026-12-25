@@ -689,6 +689,9 @@ minutes, rounded to a quarter hour once.
   decimal copies 16.25). The other choice is to add the rounded rows.
 - **The total is a dash until a row has a worked time**, as on the other
   calculators, not 0:00.
+- **A phone opens its number keys** (`inputMode="decimal"`): 830 and 8,30 both
+  read as 8:30. Those keys carry a comma in Estonian, so `,30` in Lunch is 30
+  minutes, as `.30` is.
 - **Tab** walks Start, End and Lunch and rolls into the next row; off a
   filled last row it adds one. Off an empty last row it carries on to the
   row's remove button and the presets: adding a row on every Tab was a trap a

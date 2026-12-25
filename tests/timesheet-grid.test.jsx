@@ -226,4 +226,9 @@ describe("timesheet entry feedback", () => {
     await type(user, "end", 1, "16:00");
     expect(total()).toBe("8:00h");
   });
+
+  it("asks a phone for its number keys", () => {
+    render(<SheetTimesheet />);
+    for (const column of ["start", "end", "lunch"]) expect(cell(column, 1).inputMode).toBe("decimal");
+  });
 });

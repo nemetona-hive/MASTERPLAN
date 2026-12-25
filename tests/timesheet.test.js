@@ -66,11 +66,9 @@ describe("parseLunch", () => {
     expect(parseLunch("1:60")).toBeNull();
   });
 
-  it("does not read a comma prefix as the dot-prefix shorthand", () => {
-    // The dot rule is checked before the comma is normalised. If that order
-    // ever flips, ",30" starts meaning 30 minutes and a mistyped ",30" lunch
-    // silently becomes a real break.
-    expect(parseLunch(",30")).toBeNull();
+  it("reads a comma prefix as the dot-prefix shorthand", () => {
+    // An Estonian phone's number keys have a comma where others have a point.
+    expect(parseLunch(",30")).toBe(30);
   });
 });
 
@@ -88,7 +86,7 @@ describe("parseTime and parseLunch share one parser", () => {
   });
 
   it("agree on every rejection except blank input", () => {
-    for (const raw of ["lunch", "8:3", "12345", "8:60", "870", "0899", "-1", "8:", ",30"]) {
+    for (const raw of ["lunch", "8:3", "12345", "8:60", "870", "0899", "-1", "8:"]) {
       expect(parseLunch(raw), raw).toBeNull();
       expect(parseTime(raw), raw).toBeNull();
     }

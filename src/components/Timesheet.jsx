@@ -225,7 +225,7 @@ export function SheetTimesheet() {
                                   <span className="pw-preset-lbl-hide">{name}</span>
                                   <input id={cellId(field, row.id)} name={cellId(field, row.id)}
                                     aria-label={`${label}, row ${idx + 1}`} placeholder={placeholder} title={title}
-                                    className="num-input ts-input" type="text" value={row[field]}
+                                    className="num-input ts-input" type="text" inputMode="decimal" value={row[field]}
                                     onKeyDown={e => { if (field === 'lunch') handleLunchTab(e, idx); nav.onKeyDown(e); }}
                                     onFocus={() => setActiveRowId(row.id)}
                                     onChange={e => updateCalcRow(row.id, field, e.target.value)}
