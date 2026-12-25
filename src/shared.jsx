@@ -372,7 +372,7 @@ export function useDropdownKeyboard(itemsLength, onSelect, onClose) {
  * @returns {Object} { onChange: protected onChange, onTouchStart: touch start handler, onTouchMove: touch move handler }
  */
 function useProtectedRangeSlider(onChange) {
-  const touchState = React.useRef({ startX: 0, startY: 0, isScrolling: false });
+  const touchState = React.useRef({ startX: 0, startY: 0, startValue: "", isScrolling: false });
 
   const onTouchStart = (e) => {
     if (!isMobileViewport()) return;
@@ -380,6 +380,7 @@ function useProtectedRangeSlider(onChange) {
     touchState.current = {
       startX: touch.clientX,
       startY: touch.clientY,
+      startValue: e.target.value,
       isScrolling: false
     };
   };
@@ -395,6 +396,8 @@ function useProtectedRangeSlider(onChange) {
     // If vertical movement is significantly larger than horizontal, treat as scroll
     if (Math.abs(deltaY) > Math.abs(deltaX) && Math.abs(deltaY) > 10) {
       touchState.current.isScrolling = true;
+      /* The touch itself moved the thumb before it could be told from a drag. */
+      if (e.target.value !== touchState.current.startValue) onChange({ target: { value: touchState.current.startValue } });
     }
   };
 
@@ -445,7 +448,8 @@ export function RangeSlider({ id, label = "Adjustment", value, onChange, min, ma
         min={min}
         max={max}
         step={step}
-        value={value}
+        /* Nothing entered reads as the low end: a browser draws "" halfway. */
+        value={value === "" ? min : value}
         disabled={isLocked}
         onChange={protectedOnChange}
         onTouchStart={onTouchStart}

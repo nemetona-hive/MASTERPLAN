@@ -225,4 +225,38 @@ describe("the pipe wrap calculator", () => {
     expect(card().textContent).toContain(`${(expected / 10).toFixed(1)} cm`);
     expect(card().textContent).toContain(`${expected.toFixed(1)} mm`);
   });
+
+  it("draws an empty adjustment's slider at 0, not halfway", () => {
+    render(<PipeWrapCalculator />);
+    fireEvent.click(screen.getByText("Adjustments"));
+    expect(document.getElementById("input-overlap").value).toBe("0");
+    set("input-overlap-val", 50);
+    expect(document.getElementById("input-overlap").value).toBe("50");
+    set("input-overlap-val", "");
+    expect(document.getElementById("input-overlap").value).toBe("0");
+  });
+
+  it("puts the value back when a touch on the slider turns out to be a scroll", () => {
+    const matchMedia = window.matchMedia;
+    window.matchMedia = () => ({ matches: true, addEventListener() {}, removeEventListener() {} });
+    try {
+      render(<PipeWrapCalculator />);
+      fireEvent.click(screen.getByText("Adjustments"));
+      set("input-overlap-val", 15);
+      fireEvent.click(document.querySelector(".range-lock-btn"));
+      const slider = document.getElementById("input-overlap");
+      const at = (clientX, clientY) => ({ touches: [{ clientX, clientY }] });
+      fireEvent.touchStart(slider, at(100, 300));
+      fireEvent.change(slider, { target: { value: "165" } });   // the browser moves the thumb to the finger
+      fireEvent.touchMove(slider, at(102, 260));
+      expect(document.getElementById("input-overlap-val").value).toBe("15");
+      // A sideways drag is still a drag.
+      fireEvent.touchStart(slider, at(100, 300));
+      fireEvent.change(slider, { target: { value: "80" } });
+      fireEvent.touchMove(slider, at(160, 302));
+      expect(document.getElementById("input-overlap-val").value).toBe("80");
+    } finally {
+      window.matchMedia = matchMedia;
+    }
+  });
 });

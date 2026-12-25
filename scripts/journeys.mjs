@@ -251,6 +251,18 @@ try {
 
   await touchPage.goto(`${base}/#pipe-wrap`);
   await touchPage.getByRole("button", { name: "Adjustments", exact: true }).tap();
+  /* At 390 px the number field took the whole row: the track was 0 px wide and
+     the lock lay over the figure, which no overflow check can see. */
+  for (const width of [390, 600]) {
+    await touchPage.setViewportSize({ width, height: 844 });
+    const [track, covered] = await touchPage.evaluate(() => {
+      const row = document.querySelector(".pw-adj-row"), box = s => row.querySelector(s).getBoundingClientRect();
+      const lock = box(".range-lock-btn"), field = box(".num-input");
+      return [box(".range-input").width, lock.right > field.left && lock.left < field.right && lock.bottom > field.top && lock.top < field.bottom];
+    });
+    check(track >= 60 && !covered, `At ${width}px the overlap slider has a track (${Math.round(track)}px) and its lock leaves the figure readable`);
+  }
+  await touchPage.setViewportSize({ width: 390, height: 844 });
   const range = touchPage.locator("#input-overlap");
   await range.locator("xpath=..").getByRole("button", { name: "Unlock to adjust", exact: true }).tap();
   await range.focus();

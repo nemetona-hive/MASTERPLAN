@@ -245,7 +245,7 @@ is what makes the identity key sound — keep it that way.
   render, as the layout drawing does, rather than asking `matchMedia` per
   element. Pass `toggleOnTap: false` where a tap already means something — the layout
   segments use it, because the `<g>` above them already handles selection
-- `RangeSlider` starts locked; distinguishes horizontal drag (slider) from vertical swipe (scroll) on mobile
+- `RangeSlider` starts locked; distinguishes horizontal drag (slider) from vertical swipe (scroll) on mobile. The browser moves the thumb to the finger before the two can be told apart, so a swipe puts the value back. An empty value is drawn at the low end, where a browser would draw it halfway
 - Large Preview modal is optimized for mobile by hiding non-essential controls and prioritizing visualization and statistics.
 
 

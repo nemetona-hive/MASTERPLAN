@@ -20,17 +20,7 @@
 }
 
 .pw-adj-row {
-	display: flex;
-	align-items: center;
-	gap: var(--sp-3);
 	flex-wrap: wrap;
-}
-
-@media (max-width: 480px) {
-	.pw-adj-label {
-		width: 100% !important;
-		margin-bottom: -4px;
-	}
 }
 
 .pw-adj-label {
@@ -38,8 +28,18 @@
 	flex-shrink: 0;
 }
 
+/* The basis is what the slider needs to be usable. With none, a phone's wide
+   number field took the row: the track shrank to nothing and the lock lay over
+   the figure. Too narrow for both, the slider now takes a line of its own. */
 .pw-adj-range {
-	flex: 1;
+	flex: 1 1 140px;
+}
+
+@media (max-width: 480px) {
+	.pw-adj-label {
+		width: 100%;
+		margin-bottom: -4px;
+	}
 }
 
 .pw-res-wrap {

@@ -574,7 +574,9 @@ text or numbers alike, and the page stores numbers only (the sliders included).
 - **Adjustments** start closed, since most wraps need neither. Closed, the
   heading still says what is applied ("+30 mm overlap · −10 mm gap"), so an
   overlap left from the last pipe cannot apply out of sight. Its number fields
-  are named by the labels beside them.
+  are named by the labels beside them. The slider's flex basis is the width it
+  needs to be usable: where the field leaves less, as on most phones, it takes
+  a line of its own.
 - **Global Reset** asks first and clears all four fields, as on Concrete.
 - Colours and type are classes (`.pw-diag-*` in `92-pipe-wrap.css`), not
   inline styles.
