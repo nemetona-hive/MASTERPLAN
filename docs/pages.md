@@ -603,8 +603,8 @@ reads every figure from it.
   (A, B, C: the tone system, `getLinkedCardTone` / `getLinkedCardMarker`).
   The value is a shared `NumInput` labelled "Value A (mm)", so each field and
   its apply button carry the card's letter; the label is "Custom label A".
-- **A base under 1 is refused**, not clamped up to 1: the field keeps what was
-  typed and says why, and no series is drawn for a number nobody entered.
+- **A base under 1 is refused**, a minus included, and not clamped: the field
+  keeps what was typed and says why, and no series is drawn for a number nobody entered.
 - **The base shows as entered** (12.5), the steps in whole millimetres, since
   they are marked out. The base used to show rounded (13) while its series was
   worked from 12.5.
@@ -614,7 +614,8 @@ reads every figure from it.
   keeping the values, the user had it removed, and with it the `saved` and
   `savedCommitted` fields (`DEFAULT_GR`, and the server's validator, which
   drops them from a list saved with them). Reset clears a card's value and
-  label, and is an undo step.
+  label, text the field could not read included, and is an undo step when there
+  was something to clear.
 - `useLinkedCardHighlight` links control cards to preview cards on click.
 
 ## Guider tool

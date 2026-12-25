@@ -25,7 +25,12 @@ export function SheetGoldenRatio({ grItems: baseItems, setGrItems: setBaseItems 
   const setItemField = (id, key, value) =>
     setBaseItems(items => items.map(item => (item.id === id ? { ...item, [key]: value } : item)));
 
-  const resetItem = id => {
+  /* Counted per card into its field's key: a reset must also clear an entry
+     the field could not read, which it reported as "" and so never saw change. */
+  const [resets, setResets] = React.useState({});
+  const resetItem = ({ id, value, suffix }) => {
+    setResets(counts => ({ ...counts, [id]: (counts[id] || 0) + 1 }));
+    if (value === "" && suffix === "") return;   // nothing to take back
     markStep("Reset entry");
     setBaseItems(items => items.map(item => (item.id === id ? { ...item, value: "", suffix: "" } : item)));
   };
@@ -63,12 +68,12 @@ export function SheetGoldenRatio({ grItems: baseItems, setGrItems: setBaseItems 
                   className={`control-panel gr-control-card gr-control-card-${tone}`}
                   {...link.bindControl(item.id)}>
                   <Stack className="panel-data ctrl-list" gap={3}>
-                    {/* Below 1 is refused, not clamped up to 1: the field keeps
-                        what was typed and says why, rather than drawing a series
-                        for a number nobody entered. */}
-                    <Stack gap={1}>
+                    {/* Below 1, a minus included, is refused and not clamped: the
+                        field keeps what was typed and says why, rather than
+                        drawing a series for a number nobody entered. */}
+                    <Stack key={resets[item.id]} gap={1}>
                       <NumInput id={`input-base-number-field-${item.id}`} label={`Value ${marker} (mm)`}
-                        value={item.value} min={0} onChange={v => setItemField(item.id, "value", v === "" ? "" : String(v))} />
+                        value={item.value} min={-Infinity} onChange={v => setItemField(item.id, "value", v === "" ? "" : String(v))} />
                       {series.refused && <span role="alert" className="input-error">Enter a number of {MIN_BASE} or more.</span>}
                     </Stack>
                     <div className="num-wrap">
@@ -77,7 +82,7 @@ export function SheetGoldenRatio({ grItems: baseItems, setGrItems: setBaseItems 
                         value={item.suffix} onChange={e => setItemField(item.id, "suffix", e.target.value)}
                         placeholder="e.g. A, L, Start" />
                     </div>
-                    <button type="button" className="ctrl-dir" onClick={() => resetItem(item.id)}
+                    <button type="button" className="ctrl-dir" onClick={() => resetItem(item)}
                       aria-label={`Reset entry ${marker}`}>
                       Reset
                     </button>

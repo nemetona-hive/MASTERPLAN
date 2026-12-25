@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import { render, fireEvent, screen } from "@testing-library/react";
 import { React } from "../src/react-globals.js";
 import { SheetGoldenRatio } from "../src/components/GoldenRatio.jsx";
+import { docUndoState, registerDocHistory } from "../src/utils/doc-undo.js";
 
 const PHI = 1.6180339887499;
 
@@ -121,5 +122,32 @@ describe("the golden ratio page", () => {
       expect(valueField("b").value).toBe("500");
       expect(stepsIn("b")).toHaveLength(7);
     });
+
+    it("clears an entry the field could not read, on that card alone", () => {
+      render(<Page />);
+      setValue("a", "1.2.3");
+      setValue("b", "4.5.6");
+      fireEvent.click(screen.getByRole("button", { name: "Reset entry A" }));
+      expect(valueField("a").value).toBe("");
+      expect(valueField("b").value).toBe("4.5.6");
+      expect(screen.getAllByText("Enter a valid decimal number.")).toHaveLength(1);
+    });
+
+    it("takes no undo step for a card with nothing in it", () => {
+      registerDocHistory(null);
+      render(<Page />);
+      fireEvent.click(screen.getByRole("button", { name: "Reset entry B" }));
+      expect(docUndoState().canUndo).toBe(false);
+      setValue("b", 500);
+      fireEvent.click(screen.getByRole("button", { name: "Reset entry B" }));
+      expect(docUndoState().canUndo).toBe(true);
+    });
+  });
+
+  it("keeps a minus as typed too, with one message", () => {
+    render(<Page />);
+    setValue("a", "-5");
+    expect(valueField("a").value).toBe("-5");
+    expect([...document.querySelectorAll(".input-error, [id$=-error]")].map(e => e.textContent)).toEqual(["Enter a number of 1 or more."]);
   });
 });
