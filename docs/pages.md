@@ -177,6 +177,8 @@ a second layer. All figures, and the diagrams, come from
     size and price, filler and adhesive by product and bag. Sheets add the
     rooms' *exact* counts, waste included, and round up once, so the order
     can be less than the rooms' own counts added (13 + 4 rooms, 16 to buy).
+    The exact counts and kilograms are the unrounded ones (`takeOff.raw`): the
+    rounded figures added up came out a board or a bag off.
     Offcuts are not shared between rooms. An unfinished room is listed and
     left out of the total, with a line saying so. Its Take-off prints the
     project sheet: rooms table and order first, then each finished room's own
@@ -202,7 +204,8 @@ a second layer. All figures, and the diagrams, come from
   the heads and the card do not look like they disagree.
 - **Offcuts: Shared / Per wall** (rooms only, per room, `offcutsPerSurface`;
   "Per surface" once the ceiling is boarded). Shared packs every surface
-  together, as above. Per wall keeps each offcut on its own wall: Sheets
+  together, as above, and never comes to more than the walls alone (the
+  packing is a rule of thumb, so the lower count is taken). Per wall keeps each offcut on its own wall: Sheets
   Needed, waste, cost, the order and the project totals use the walls-alone
   count (`sheets.layout` = `sheets.separate`), and the savings line goes. Not
   offered with Full board each, where there is nothing to share. The printed
@@ -360,7 +363,8 @@ a second layer. All figures, and the diagrams, come from
   one is drawn in 2D, 3D and print, and drops any piece lying **wholly**
   inside it from the drawing and the sheet count; a piece it only crosses is
   hung whole and cut out. One that runs off its wall is left out and named in
-  the warning.
+  the warning, and so is one whose position or sill is not a plain number
+  ("-500", "1,5m"): read as 0, it hung in the corner unsaid.
 - **First panel offset (mm)** keeps the first full board off the corner, so
   its edge lands on a stud: with studs at 600 centres, 600 puts it on the
   first stud after the corner stud. Fixed vertically, each wall starts with a

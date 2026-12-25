@@ -285,4 +285,11 @@ describe("the gypsum page's rooms", () => {
     expect(drafts.get("Gypsum.jsx:rooms")).toHaveLength(1);
     expect(drafts.get("Gypsum.jsx:rooms")[0]).toMatchObject({ mode: "wall", fixing: "glue" });
   });
+
+  it("adds the rooms' unrounded figures", () => {
+    // 41 + 20 + 8 + 22 boards with 3.3% are 94.003: 95 to buy, where rounded rooms came to 94.
+    const walls = [41, 20, 8, 22].map((n, id) => entry(id, `Wall ${id}`, { mode: "wall", wallW: n * 1200, wallH: 2600, waste: "3.3" }));
+    expect(walls.map(w => w.takeOff.sheets.layout)).toEqual([41, 20, 8, 22]);
+    expect(buildGypsumProjectTakeOff(walls).boards[0].toBuy).toBe(95);
+  });
 });

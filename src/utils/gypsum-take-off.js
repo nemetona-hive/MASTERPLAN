@@ -378,8 +378,9 @@ export function jointFillerRate(perMetre, perMm) {
  * floor. Sizes are what is cut out of the board, not the frame.
  *
  * Returns every opening with `status`: "ok", "unplaced", "invalid" (no usable
- * size) or "misfit" (placed, but runs off its wall). The last two take no
- * part in anything except the warning that names them.
+ * size, or a position or sill that is not a number) or "misfit" (placed, but
+ * runs off its wall). The last two take no part in anything except the
+ * warning that names them.
  */
 export function readOpenings(list, { room, wallSize, skipWalls = [] }) {
   const counters = { door: 0, window: 0 };
@@ -396,6 +397,8 @@ export function readOpenings(list, { room, wallSize, skipWalls = [] }) {
     /* On a wall left out of the room: kept in the list, counted nowhere. */
     if (room && skipWalls.includes(wall)) return { ...base, status: "skipped" };
     if (!(w > 0 && h > 0)) return { ...base, status: given(o.w) || given(o.h) ? "invalid" : "empty" };
+    /* "-500" and "1,5m" would read as 0, and hang the door in the corner. */
+    if ([o.x, kind === "window" ? o.sill : null].some(v => given(v) && !(parseMeasurement(v) >= 0))) return { ...base, status: "invalid" };
     const size = wallSize(wall);
     if (size && (w > size.w + EPS || sill + h > size.h + EPS)) return { ...base, status: "misfit" };
     if (!placed) return { ...base, status: "unplaced" };
@@ -522,12 +525,14 @@ export function buildGypsumTakeOff(fields) {
      as it is boarded on its own (the `own` packs above), for a crew that
      works wall by wall and does not carry offcuts round the room. */
   const perSurface = Boolean(offcutsPerSurface);
-  const packed = perSurface
-    ? laidOut.reduce((t, s) => (s.own
-      ? { whole: t.whole + s.own.whole * s.count, cutSheets: t.cutSheets + s.own.cutSheets * s.count,
-          total: t.total + s.own.total * s.count }
-      : t), { whole: 0, cutSheets: 0, total: 0 })
-    : packSheets(pieces, SW || 1, SL || 1, { fullBoards: Boolean(fullBoards) });
+  const alone = laidOut.reduce((t, s) => (s.own
+    ? { whole: t.whole + s.own.whole * s.count, cutSheets: t.cutSheets + s.own.cutSheets * s.count,
+        total: t.total + s.own.total * s.count }
+    : t), { whole: 0, cutSheets: 0, total: 0 });
+  /* Packing is a rule of thumb, and on some rooms it does worse on all the
+     pieces at once than wall by wall. Sharing never has to cost a board. */
+  const together = perSurface ? alone : packSheets(pieces, SW || 1, SL || 1, { fullBoards: Boolean(fullBoards) });
+  const packed = together.total < alone.total ? together : alone;
   const layoutSheets = packed.total;
 
   const wastePct = given(waste) ? num(waste) : 0;
@@ -606,7 +611,7 @@ export function buildGypsumTakeOff(fields) {
       : "Enter valid dimensions to finish the estimate.",
     warning: misfits.length
       ? `${misfits.map(o => room ? `${o.label} (wall ${o.wall})` : o.label).join(", ")} ${misfits.length === 1 ? "does" : "do"} not fit on ${misfits.length === 1 ? "its" : "their"} wall and ${misfits.length === 1 ? "is" : "are"} left out.`
-      : invalid.length ? `${invalid.map(o => o.label).join(", ")}: enter a width and height.`
+      : invalid.length ? `${invalid.map(o => o.label).join(", ")}: ${invalid.some(o => !(o.w > 0 && o.h > 0)) ? "enter a width and height." : "enter the position and sill as plain numbers in mm, or leave them empty."}`
       : openingsTooBig ? "Openings are larger than the wall area; they are capped at it."
       : skimThickness > 0 && !skimPerMm ? "Enter the filler's kg/m² per 1 mm to count the surface skim."
       : offsetAsked > 0 && offsetLimit > 0 && !offsetFits
@@ -656,7 +661,7 @@ export function buildGypsumTakeOff(fields) {
       perSurface,
       /* Every surface boarded on its own (each layout's `boards`, times its
          count), for saying what sharing offcuts between them saves. */
-      separate: laidOut.reduce((t, s) => t + (s.layout ? s.layout.boards * s.count : 0), 0),
+      separate: alone.total,
       /* Every piece bought as a whole board (`packSheets`). */
       fullBoards: Boolean(fullBoards),
       waste: wastePct,
@@ -694,7 +699,10 @@ export function buildGypsumTakeOff(fields) {
       corners: round(corners, 1),
       total: round(boardJoints + corners, 1)
     },
-    product: given(product) ? product : null
+    product: given(product) ? product : null,
+    /* Unrounded, for the project to add up: three rooms' rounded figures can
+       come to a board or a bag more or less than the job takes. */
+    raw: { sheets: sheetsExact, compoundKg, adhesiveKg }
   };
 }
 
@@ -730,19 +738,19 @@ export function buildGypsumProjectTakeOff(entries) {
   const boards = byKey(ready, ({ takeOff: t }) => [t.product, t.sheet.width, t.sheet.length, t.sheets.price],
     ({ takeOff: t }) => ({ product: t.product, width: t.sheet.width, length: t.sheet.length, price: t.sheets.price,
       exact: 0, rooms: [] }),
-    (g, { name, takeOff: t }) => { g.exact += t.sheets.exact; g.rooms.push(name); })
+    (g, { name, takeOff: t }) => { g.exact += t.raw.sheets; g.rooms.push(name); })
     .map(g => {
       const toBuy = g.exact > 0 ? Math.ceil(g.exact - EPS) : 0;
       return { ...g, exact: round(g.exact, 2), toBuy, total: g.price ? round(toBuy * g.price, 2) : null };
     });
 
-  const bagged = (items, part) => byKey(items, e => [part(e).product, part(e).bagKg],
+  const bagged = (items, part, kg) => byKey(items, e => [part(e).product, part(e).bagKg],
     e => ({ product: part(e).product, bagKg: part(e).bagKg, kg: 0, rooms: [] }),
-    (g, e) => { g.kg += part(e).kg; g.rooms.push(e.name); })
+    (g, e) => { g.kg += e.takeOff.raw[kg]; g.rooms.push(e.name); })
     .map(g => ({ ...g, kg: round(g.kg, 1), bags: g.bagKg ? Math.ceil(g.kg / g.bagKg - EPS) : 0 }));
 
-  const filler = bagged(ready.filter(({ takeOff: t }) => t.compound.rate !== null || t.compound.skim), e => e.takeOff.compound);
-  const adhesive = bagged(ready.filter(({ takeOff: t }) => t.adhesive && t.adhesive.rate !== null), e => e.takeOff.adhesive);
+  const filler = bagged(ready.filter(({ takeOff: t }) => t.compound.rate !== null || t.compound.skim), e => e.takeOff.compound, "compoundKg");
+  const adhesive = bagged(ready.filter(({ takeOff: t }) => t.adhesive && t.adhesive.rate !== null), e => e.takeOff.adhesive, "adhesiveKg");
   const screwed = ready.filter(({ takeOff: t }) => t.screws.rate !== null && t.screws.area > 0);
   const sum = (items, read) => items.reduce((total, e) => total + read(e.takeOff), 0);
 

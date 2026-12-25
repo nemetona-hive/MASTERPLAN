@@ -607,5 +607,29 @@ describe("openings", () => {
       expect(t.excludedWalls).toEqual([]);
     });
   });
+
+  it("does not read a position or sill it cannot use as 0", () => {
+    const read = over => buildGypsumTakeOff(fields({ mode: "wall", wallW: "5000", wallH: "2600",
+      openings: [{ id: 1, kind: "window", wall: "A", x: "1000", w: "900", h: "900", sill: "900", ...over }] }));
+    for (const over of [{ x: "-500" }, { x: "1,5m" }, { sill: "abc" }]) {
+      const t = read(over);
+      expect(t.openings.list[0].status, JSON.stringify(over)).toBe("invalid");
+      expect(t.area.openings).toBe(0);
+      expect(t.warning).toContain("W1");
+    }
+    expect(read({ x: "0" }).openings.list[0].status).toBe("ok");
+    expect(read({ x: "" }).openings.list[0].status).toBe("unplaced");
+  });
 });
 
+describe("sharing offcuts", () => {
+  it("never takes more boards than each wall on its own", () => {
+    // Packed all at once this room came to 23, wall by wall to 22.
+    const t = buildGypsumTakeOff(fields({ lenMm: 2473, widMm: 4887, heightMm: 3382, sheetW: 900, sheetL: 3000,
+      orientation: "H", firstOffset: 600, fullStart: true, openings: [
+        { id: 1, kind: "door", wall: "D", x: 1439, w: 874, h: 1819 },
+        { id: 2, kind: "window", wall: "D", x: 1486, w: 892, h: 1645, sill: 227 }] }));
+    expect(t.sheets.separate).toBe(22);
+    expect(t.sheets.layout).toBe(22);
+  });
+});
