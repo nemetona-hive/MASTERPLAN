@@ -580,6 +580,9 @@ thickness of 0 is an answer and gives the bare circumference.
   are named by the labels beside them. The slider's flex basis is the width it
   needs to be usable: where the field leaves less, as on most phones, it takes
   a line of its own.
+- **Undo takes back a button** (`useDocHistory`, key `pipe-wrap`): a size
+  button or a reset, as one step holding all four values. Slider moves are not
+  steps, as on Pattern Layouts.
 - **Global Reset** asks first and clears all four fields, as on Concrete. It
   also remounts them (`resets` in their keys, on Concrete and Gypsum too): a
   field that could not read its entry reports "", so clearing the value alone

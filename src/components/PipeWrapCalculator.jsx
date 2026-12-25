@@ -1,6 +1,6 @@
 import { useSessionState } from "../utils/session-state.js";
 import { React } from "../react-globals.js";
-import { Icon, NumInput, RangeSlider, Row, Section, Stack, useTimedState } from "../shared.jsx";
+import { Icon, NumInput, RangeSlider, Row, Section, Stack, useDocHistory, useTimedState } from "../shared.jsx";
 import { buildPipeWrap } from "../utils/pipe-wrap.js";
 import { ProjectSection } from "./ProjectMenu.jsx";
 
@@ -96,6 +96,14 @@ export function PipeWrapCalculator() {
      could not read, which it reported as "" and so never saw change. */
   const [resets, setResets] = React.useState(0);
 
+  /* What a button did is one undo step: a size pill writes a field nobody
+     typed in, which field undo never sees, and a reset clears all four. */
+  const markStep = useDocHistory({
+    key: "pipe-wrap",
+    snapshot: () => ({ pipeDiam, matThick, overlap, gap }),
+    apply: s => { setPipeDiam(s.pipeDiam); setMatThick(s.matThick); setOverlap(s.overlap); setGap(s.gap); }
+  });
+
   const wrap = buildPipeWrap({ pipeDiam, matThick, overlap, gap });
   const { ready, pipe: d, thickness: t, overlap: o, gap: g, outer, base, total } = wrap;
   const dash = "—";
@@ -105,6 +113,7 @@ export function PipeWrapCalculator() {
   const handleReset = () => {
     if (!resetArmed) { armReset(true); return; }
     disarmReset();
+    markStep("Reset");
     setPipeDiam(""); setMatThick(""); setOverlap(""); setGap("");
     setResets(n => n + 1);
   };
@@ -143,7 +152,7 @@ export function PipeWrapCalculator() {
                             <button
                               key={p}
                               className={`pill-btn${d === p ? " on" : ""}`}
-                              onClick={() => setPipeDiam(d === p ? "" : p)}
+                              onClick={() => { markStep("Pipe size"); setPipeDiam(d === p ? "" : p); }}
                             >
                               Ø {p}
                             </button>
@@ -167,7 +176,7 @@ export function PipeWrapCalculator() {
                             <button
                               key={p}
                               className={`pill-btn${t === p ? " on" : ""}`}
-                              onClick={() => setMatThick(t === p ? "" : p)}
+                              onClick={() => { markStep("Thickness"); setMatThick(t === p ? "" : p); }}
                             >
                               {p} mm
                             </button>

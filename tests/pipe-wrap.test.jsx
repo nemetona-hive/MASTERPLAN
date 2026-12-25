@@ -1,8 +1,9 @@
 // @vitest-environment jsdom
 import { describe, expect, it } from "vitest";
-import { render, fireEvent, screen } from "@testing-library/react";
+import { act, render, fireEvent, screen } from "@testing-library/react";
 import { React } from "../src/react-globals.js";
 import { PipeWrapCalculator } from "../src/components/PipeWrapCalculator.jsx";
+import { docUndoState, redoDocStep, registerDocHistory, undoDocStep } from "../src/utils/doc-undo.js";
 
 /* The wrap length is the circumference of the OUTER surface — the pipe plus
    the material's own thickness on both sides — plus the overlap, less the gap.
@@ -290,5 +291,39 @@ describe("the pipe wrap calculator", () => {
     expect(card().textContent).toContain("Enter the material thickness.");
     set("input-matThick", 0);
     expect(totalMm()).toBeCloseTo(Math.PI * 110, 1);
+  });
+
+  describe("undo for what a button did", () => {
+    const undo = () => act(() => { undoDocStep(); });
+    const value = id => document.getElementById(id).value;
+
+    it("goes back from a size button to the size that was typed", () => {
+      registerDocHistory(null);
+      render(<PipeWrapCalculator />);
+      set("input-pipeDiam", 110);
+      set("input-matThick", 25);
+      expect(docUndoState().canUndo).toBe(false);   // typing is field undo's
+      fireEvent.click(screen.getByRole("button", { name: "Ø 125" }));
+      fireEvent.click(screen.getByRole("button", { name: "50 mm" }));
+      undo();
+      expect([value("input-pipeDiam"), value("input-matThick")]).toEqual(["125", "25"]);
+      undo();
+      expect(value("input-pipeDiam")).toBe("110");
+      act(() => { redoDocStep(); });
+      expect(value("input-pipeDiam")).toBe("125");
+    });
+
+    it("brings back all four fields after a reset", () => {
+      registerDocHistory(null);
+      render(<PipeWrapCalculator />);
+      fireEvent.click(screen.getByText("Adjustments"));
+      const fields = { "input-pipeDiam": "110", "input-matThick": "25", "input-overlap-val": "50", "input-gap-val": "12" };
+      for (const [id, v] of Object.entries(fields)) set(id, v);
+      fireEvent.click(screen.getByText("Global Reset"));
+      fireEvent.click(screen.getByText("Confirm reset?"));
+      expect(value("input-pipeDiam")).toBe("");
+      undo();
+      for (const [id, v] of Object.entries(fields)) expect(value(id)).toBe(v);
+    });
   });
 });
