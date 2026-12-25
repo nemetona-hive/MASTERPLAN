@@ -3800,8 +3800,16 @@ input[type="range"]:focus-visible {
 	padding: 14px 16px;
 }
 
+.pw-diag {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: flex-start;
+}
+
 .pw-diag-svg {
 	display: block;
+	flex: 1 1 210px;
+	min-width: 0;
 }
 
 .pw-diag-ring {

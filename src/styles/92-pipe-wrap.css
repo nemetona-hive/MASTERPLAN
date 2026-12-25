@@ -50,8 +50,18 @@
 	padding: 14px 16px;
 }
 
+.pw-diag {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: flex-start;
+}
+
+/* Half the frame's 420 units each: narrower than that the words would be drawn
+   under their size, so the halves stack. */
 .pw-diag-svg {
 	display: block;
+	flex: 1 1 210px;
+	min-width: 0;
 }
 
 /* The diagram's shapes and words (PipeWrapCalculator.jsx). Sizes are SVG

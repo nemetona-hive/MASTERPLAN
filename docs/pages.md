@@ -567,11 +567,14 @@ thickness of 0 is an answer and gives the bare circumference.
   inside it, never above 80% of the ring (`PIPE_MAX`), so thin material still
   shows as a band and its gap and overlap are visible. A pipe drawn too small
   for its label inside is labelled under the ring.
+- **On a phone the sum goes under the ring.** The ring and the sum are two
+  drawings, each half of one 420-unit frame, in a row that wraps below that
+  width, so the words are never drawn under their size.
 - **The gap and overlap** are wedges of the ring, each its share of the
   circumference, and together never more than one turn (the model clamps
   them): 150 mm of overlap on a 62.8 mm wrap is the full ring, not 2.4 turns
   drawn out of sight.
-- **The sum** beside the ring is monospaced, so its width is known from its
+- **The sum** is monospaced, so its width is known from its
   length; a line too long for the frame is drawn condensed
   (`lengthAdjust="spacingAndGlyphs"`) rather than cut off at the edge.
 - **Adjustments** start closed, since most wraps need neither. Closed, the

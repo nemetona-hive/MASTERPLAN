@@ -7,8 +7,10 @@ import { ProjectSection } from "./ProjectMenu.jsx";
 const PRESETS = [100, 125, 160, 200];
 const THICKNESS_PRESETS = [20, 30, 50, 100];
 
-/* The diagram's frame, in SVG units: the ring sits left, the sum right. */
-const VIEW_W = 420, CX = 100, CY = 90, RING = 72, TEXT_X = 230;
+/* The diagram's frame, in SVG units: the ring in its left half, the sum in its
+   right. Each half is a drawing of its own, so on a phone the sum goes under
+   the ring at a size that can be read, and side by side they are one frame. */
+const VIEW_W = 420, HALF = VIEW_W / 2, CX = 100, CY = 90, RING = 72, TEXT_X = 230;
 const TURN = Math.PI * 2;
 /* A label fits inside the pipe only when the pipe is drawn at least this big;
    a thick wrap on a thin pipe moves it under the ring instead. */
@@ -55,32 +57,35 @@ function WrapDiagram({ wrap }) {
   const pipeLabel = `Ø${d}mm`;
 
   return (
-    <svg viewBox={`0 0 ${VIEW_W} 180`} width="100%" className="pw-diag-svg" role="img"
-      aria-label={`Pipe wrap diagram: pipe ${d} mm, wrap length ${total.toFixed(1)} mm`}>
-      <circle cx={CX} cy={CY} r={RING} className="pw-diag-ring" />
-      <Wedge start={top} span={angles.gap} className="pw-diag-gap" />
-      <Wedge start={top + angles.gap} span={angles.overlap} className="pw-diag-overlap" />
-      <circle cx={CX} cy={CY} r={rPipe} className="pw-diag-pipe" />
+    <div className="pw-diag" role="img" aria-label={`Pipe wrap diagram: pipe ${d} mm, wrap length ${total.toFixed(1)} mm`}>
+      <svg viewBox={`0 0 ${HALF} 180`} className="pw-diag-svg">
+        <circle cx={CX} cy={CY} r={RING} className="pw-diag-ring" />
+        <Wedge start={top} span={angles.gap} className="pw-diag-gap" />
+        <Wedge start={top + angles.gap} span={angles.overlap} className="pw-diag-overlap" />
+        <circle cx={CX} cy={CY} r={rPipe} className="pw-diag-pipe" />
 
-      {rPipe >= LABEL_INSIDE_R ? <>
-        <text x={CX} y={CY - 4} className="pw-diag-label" textAnchor="middle">pipe</text>
-        <text x={CX} y={CY + 8} className="pw-diag-label" textAnchor="middle">{pipeLabel}</text>
-      </> : (
-        <text x={CX} y={CY + RING + 14} className="pw-diag-label" textAnchor="middle">pipe {pipeLabel}</text>
-      )}
+        {rPipe >= LABEL_INSIDE_R ? <>
+          <text x={CX} y={CY - 4} className="pw-diag-label" textAnchor="middle">pipe</text>
+          <text x={CX} y={CY + 8} className="pw-diag-label" textAnchor="middle">{pipeLabel}</text>
+        </> : (
+          <text x={CX} y={CY + RING + 14} className="pw-diag-label" textAnchor="middle">pipe {pipeLabel}</text>
+        )}
+      </svg>
 
-      {lines.map((line, i) => (
-        <text key={i} x={TEXT_X} y={28 + i * 20} className={line.className} {...fit(line.text, line.size)}>{line.text}</text>
-      ))}
-      <text x={TEXT_X} y={totalY} className="pw-diag-total" {...fit(`= ${total.toFixed(1)} mm`, 14)}>= {total.toFixed(1)} mm</text>
+      <svg viewBox={`${HALF} 0 ${HALF} ${legendY + keys.length * 16}`} className="pw-diag-svg">
+        {lines.map((line, i) => (
+          <text key={i} x={TEXT_X} y={28 + i * 20} className={line.className} {...fit(line.text, line.size)}>{line.text}</text>
+        ))}
+        <text x={TEXT_X} y={totalY} className="pw-diag-total" {...fit(`= ${total.toFixed(1)} mm`, 14)}>= {total.toFixed(1)} mm</text>
 
-      {keys.map(([label, keyClass], i) => (
-        <g key={label}>
-          <rect x={TEXT_X} y={legendY + i * 16} width="9" height="9" rx="2" className={keyClass} />
-          <text x={TEXT_X + 13} y={legendY + 8 + i * 16} className={`pw-diag-legend pw-diag-legend--${label}`}>{label}</text>
-        </g>
-      ))}
-    </svg>
+        {keys.map(([label, keyClass], i) => (
+          <g key={label}>
+            <rect x={TEXT_X} y={legendY + i * 16} width="9" height="9" rx="2" className={keyClass} />
+            <text x={TEXT_X + 13} y={legendY + 8 + i * 16} className={`pw-diag-legend pw-diag-legend--${label}`}>{label}</text>
+          </g>
+        ))}
+      </svg>
+    </div>
   );
 }
 

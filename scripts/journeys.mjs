@@ -263,6 +263,10 @@ try {
     check(track >= 60 && !covered, `At ${width}px the overlap slider has a track (${Math.round(track)}px) and its lock leaves the figure readable`);
   }
   await touchPage.setViewportSize({ width: 390, height: 844 });
+  /* The diagram was one drawing, and a phone shrank its words to 6 px. */
+  for (const [id, v] of [["input-pipeDiam", "110"], ["input-matThick", "30"]]) { await touchPage.locator(`#${id}`).fill(v); await touchPage.locator(`#${id}`).press("Tab"); }
+  const words = await touchPage.locator(".pw-diag-svg text").evaluateAll(all => Math.min(...all.map(el => parseFloat(getComputedStyle(el).fontSize) * el.getScreenCTM().a)));
+  check(words >= 10, `The pipe wrap diagram's smallest words are ${words.toFixed(1)}px on a phone`);
   const range = touchPage.locator("#input-overlap");
   await range.locator("xpath=..").getByRole("button", { name: "Unlock to adjust", exact: true }).tap();
   await range.focus();
