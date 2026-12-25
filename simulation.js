@@ -1,15 +1,16 @@
-const symEdge = (total, step) => {
+/* A symmetric run: `n` whole panels between two equal edge pieces, `gap`
+   between every pair. The most whole panels whose edges are at least a fifth
+   of a panel wide; a thinner edge gives up a panel to both sides. Its edges
+   are then up to 0.7 of a panel and half a gap, which only a gap over 0.6 of
+   a panel makes too wide to cut: that run keeps the panel and the thin edges.
+   An `edgeWidth` of 0 or less means nothing fits. */
+const symEdge = (total, step, gap = 0) => {
   if (!Number.isFinite(total) || !Number.isFinite(step) || step <= 0 || total <= 0) return { edgeWidth: 0, finalFullCount: 0 };
-  if (total < step) return { edgeWidth: total / 2, finalFullCount: 0 };
-  let fullCount = Math.floor(total / step);
-  let remainder = total - fullCount * step;
-  // If edge pieces would be less than 20% of a plank,
-  // reduce full count to make edges larger/more stable.
-  const useSimpleSplit = (remainder / 2) >= (step * 0.2);
-  return {
-	edgeWidth: useSimpleSplit ? remainder / 2 : (remainder + step) / 2,
-	finalFullCount: useSimpleSplit ? fullCount : Math.max(0, fullCount - 1)
-  };
+  const edge = n => (total - (n + 1) * gap - n * step) / 2;
+  let n = Math.floor(total / step);
+  while (n > 0 && edge(n) < step * 0.2) n -= 1;
+  if (edge(n) > step) n += 1;
+  return { edgeWidth: edge(n), finalFullCount: n };
 };
 
 function getSourceId(index) {
@@ -326,133 +327,74 @@ function rippedSummaryRows(ripped) {
    its pieces is 502.59000000000003, and the row printed every digit. */
 const roundMm = value => Math.round(value * 100) / 100;
 
+/* One run of panels across a width: symmetric, or (`oneFullEdge`) from one
+   side, opening on a whole panel or a cut first piece. */
 function computeS0(state) {
   const roomWidth = Number(state.roomWidth), panelWidth = Number(state.panelWidth);
   const { oneFullEdge } = state;
   if (![roomWidth, panelWidth].every(Number.isFinite)) return invalidLayoutResult("Enter finite dimensions.");
   if (roomWidth <= 0 || panelWidth <= 0) return emptyLayoutResult();
-  // Older saved sessions have no gap value; they retain the original flush fit.
-  const gap = state.gap === "" || state.gap == null ? 0 : Number(state.gap);
+  // Blank, or a session saved before gaps existed, is a flush fit.
+  const gap = Number(state.gap ?? 0);
   if (!Number.isFinite(gap) || gap < 0) return invalidLayoutResult("Enter a non-negative gap.");
-  
   if (exceedsSimCap(roomWidth, panelWidth)) return cappedLayoutResult();
-  const L = SUMMARY_LABELS.s0;
-  
+
+  let full, firstPieceWidth = 0, edgeWidth, roomGap = 0;
   if (oneFullEdge) {
-    if (state.customFirstPieceWidth != null && !Number.isFinite(Number(state.customFirstPieceWidth))) return invalidLayoutResult("Enter a finite first-piece width.");
-    const hasCustom = state.customFirstPieceWidth !== null && state.customFirstPieceWidth !== undefined && state.customFirstPieceWidth > 0;
-    let firstPieceWidth = hasCustom ? Number(state.customFirstPieceWidth) : 0;
-    if (!Number.isFinite(firstPieceWidth) || firstPieceWidth > Math.min(roomWidth, panelWidth) || Number(state.customFirstPieceWidth) < 0) {
+    const custom = Number(state.customFirstPieceWidth ?? 0);
+    if (!Number.isFinite(custom)) return invalidLayoutResult("Enter a finite first-piece width.");
+    if (custom < 0 || custom > Math.min(roomWidth, panelWidth)) {
       return invalidLayoutResult("First piece must fit both the product and the area width.");
     }
-    const segs = [];
-    let remainingWidth = roomWidth;
-    let cutCount = 0;
-
-    if (hasCustom && firstPieceWidth > 0) {
-      segs.push({ w: firstPieceWidth, type: "edge" });
-      remainingWidth -= firstPieceWidth;
-      cutCount = 1;
-    } else if (remainingWidth >= panelWidth) {
-      // Asymmetric always starts with an uncut full panel when it can.
-      segs.push({ w: panelWidth, type: "full", pid: 0 });
-      remainingWidth -= panelWidth;
-    } else {
-      segs.push({ w: remainingWidth, type: "edge" });
-      remainingWidth = 0;
-      cutCount = 1;
+    // A first piece as wide as the panel is a whole panel, not a cut one.
+    firstPieceWidth = custom === panelWidth ? 0 : custom;
+    /* Every panel after a first piece brings the gap before it. The tolerance
+       is for decimals: 300.3 holds three panels of 100.1, not two and a cut
+       one, nor three and a sliver of nothing. What is left past the last
+       panel is a last piece if it is wider than its gap, else room gap. */
+    const pitch = panelWidth + gap;
+    const run = firstPieceWidth ? roomWidth - firstPieceWidth : roomWidth + gap;
+    full = Math.floor((run + MIN_PIECE_EPS) / pitch);
+    const rest = run - full * pitch;
+    const pieces = full + (firstPieceWidth ? 1 : 0);
+    edgeWidth = pieces ? rest - gap : roomWidth;
+    if (edgeWidth <= MIN_PIECE_EPS) {
+      edgeWidth = 0;
+      roomGap = Math.max(0, rest);
     }
-
-    // Every piece after the first needs one joint before it. Keep adding full
-    // panels while the pair fits; a trailing space no wider than a joint stays
-    // as room gap rather than manufacturing an impossible last cut.
-    while (remainingWidth >= gap + panelWidth) {
-      segs.push({ w: panelWidth, type: "full", pid: segs.filter(seg => seg.type === "full").length });
-      remainingWidth -= gap + panelWidth;
-    }
-    if (remainingWidth > gap) {
-      const remainder = remainingWidth - gap;
-      segs.push({ w: remainder, type: "edge" });
-      remainingWidth = 0;
-      cutCount += 1;
-    }
-
-    const finalFullCount = segs.filter(seg => seg.type === "full").length;
-    const remainder = segs.at(-1)?.type === "edge" && segs.length > (hasCustom ? 1 : 0) ? segs.at(-1).w : 0;
-    const totalToBuy = segs.length;
-    const gapCount = Math.max(0, totalToBuy - 1);
-    const gapTotal = gapCount * gap;
-    const layoutLength = segs.reduce((total, seg) => total + seg.w, 0) + gapTotal;
-    const roomGap = Math.max(0, remainingWidth);
-    
-    return {
-      status: "ready", valid: true,
-      rows: [{ segs }],
-      stats: { full: Math.max(0, finalFullCount), cut: cutCount, total: totalToBuy },
-      summaryRows: [
-        ...(hasCustom && firstPieceWidth > 0 ? [{ label: "First piece width", value: fmt.decimal(firstPieceWidth), unit: "mm", hi: true, hoverType: "edge" }] : []),
-        { label: L.fullPanels,   value: Math.max(0, finalFullCount),  unit: "pcs", hi: true, hoverType: "full" },
-        { label: "Last piece width", value: fmt.decimal(Math.max(0, remainder)), unit: "mm", hi: true, hoverType: "edge" },
-        { label: L.cutEdge,      value: cutCount.toString(),          unit: "pcs", hoverType: "edge" },
-        { label: L.totalToBuy,   value: totalToBuy,   unit: "pcs", hi: true },
-        { label: L.gap,           value: fmt.decimal(gap), unit: "mm" },
-        { label: L.gapTotal,      value: fmt.decimal(gapTotal), unit: "mm" },
-        { label: L.layoutLength, value: roundMm(layoutLength), unit: "mm" },
-        { label: L.roomGap,      value: fmt.decimal(roomGap), unit: "mm" }
-      ],
-      // A custom opening cut and a closing remainder are independent pieces.
-      // Keep both widths in the model so the strip legend cannot describe a
-      // real first piece with the (possibly zero) final remainder.
-      meta: {
-        edgeWidth: remainder,
-        firstPieceWidth: hasCustom ? firstPieceWidth : 0,
-        panelWidth,
-        roomWidth,
-        gap,
-        gapCount,
-        visualization: "strip",
-        oneFullEdge: true
-      }
-    };
+  } else {
+    ({ edgeWidth, finalFullCount: full } = symEdge(roomWidth, panelWidth, gap));
+    if (edgeWidth <= MIN_PIECE_EPS) return invalidLayoutResult("Gap is too large for the area and selected pieces.");
   }
 
-  let edgeWidth = 0;
-  let finalFullCount = 0;
-  let foundFit = false;
-  for (let fullCount = Math.floor(roomWidth / panelWidth); fullCount >= 0; fullCount--) {
-    const pieceSpan = roomWidth - (fullCount + 1) * gap;
-    const candidate = symEdge(pieceSpan, panelWidth);
-    if (pieceSpan > 0 && candidate.finalFullCount === fullCount) {
-      edgeWidth = candidate.edgeWidth;
-      finalFullCount = candidate.finalFullCount;
-      foundFit = true;
-      break;
-    }
-  }
-  if (!foundFit) return invalidLayoutResult("Gap is too large for the area and selected pieces.");
-  const fullPanels = Array.from({ length: Math.max(0, finalFullCount) }, (_, i) => ({ w: panelWidth, type: "full", pid: i }));
-  const segs = [{ w: edgeWidth, type: "edge" }, ...fullPanels, { w: edgeWidth, type: "edge" }];
-  const totalToBuy = Math.max(0, finalFullCount) + 2;
-  const gapCount = Math.max(0, totalToBuy - 1);
-  const gapTotal = gapCount * gap;
-  const layoutLength = (Math.max(0, finalFullCount) * panelWidth) + (2 * edgeWidth) + gapTotal;
-  const roomGap = Math.abs(roomWidth - layoutLength);
-  
+  const edge = w => (w > 0 ? [{ w, type: "edge" }] : []);
+  const segs = [
+    ...edge(oneFullEdge ? firstPieceWidth : edgeWidth),
+    ...Array.from({ length: full }, (_, pid) => ({ w: panelWidth, type: "full", pid })),
+    ...edge(edgeWidth)
+  ];
+  const cut = segs.length - full;
+  const gapCount = segs.length - 1;
+  const L = SUMMARY_LABELS.s0;
+  const mm = (label, value, more) => ({ label, value: fmt.decimal(value), unit: "mm", ...more });
   return {
-	status: "ready", valid: true,
-	rows: [{ segs }],
-	stats: { full: Math.max(0, finalFullCount), cut: 2, total: totalToBuy },
-	summaryRows: [
-	  { label: L.fullPanels,   value: Math.max(0, finalFullCount),  unit: "pcs", hi: true, hoverType: "full" },
-	  { label: L.edgeWidth,    value: fmt.decimal(Math.max(0, edgeWidth)), unit: "mm", hi: true, hoverType: "edge" },
-	  { label: L.cutEdge,      value: "2",          unit: "pcs", hoverType: "edge" },
-	  { label: L.totalToBuy,   value: totalToBuy,   unit: "pcs", hi: true },
-	  { label: L.gap,          value: fmt.decimal(gap), unit: "mm" },
-	  { label: L.gapTotal,     value: fmt.decimal(gapTotal), unit: "mm" },
-	  { label: L.layoutLength, value: roundMm(layoutLength), unit: "mm" },
-	  { label: L.roomGap,      value: fmt.decimal(roomGap), unit: "mm" }
-	],
-	meta: { edgeWidth, panelWidth, roomWidth, gap, gapCount, visualization: "strip" }
+    status: "ready", valid: true,
+    rows: [{ segs }],
+    stats: { full, cut, total: segs.length },
+    summaryRows: [
+      ...(firstPieceWidth ? [mm("First piece width", firstPieceWidth, { hi: true, hoverType: "edge" })] : []),
+      { label: L.fullPanels, value: full, unit: "pcs", hi: true, hoverType: "full" },
+      oneFullEdge ? mm("Last piece width", edgeWidth, { hi: true, hoverType: "edge" })
+        : mm(L.edgeWidth, edgeWidth, { hi: true, hoverType: "edge" }),
+      { label: L.cutEdge, value: String(cut), unit: "pcs", hoverType: "edge" },
+      { label: L.totalToBuy, value: segs.length, unit: "pcs", hi: true },
+      mm(L.gap, gap),
+      mm(L.gapTotal, gapCount * gap),
+      { label: L.layoutLength, value: roundMm(roomWidth - roomGap), unit: "mm" },
+      mm(L.roomGap, roomGap)
+    ],
+    // `firstPieceWidth` and `edgeWidth` are 0 where there is no such piece.
+    meta: { edgeWidth, firstPieceWidth, panelWidth, roomWidth, gap, gapCount, visualization: "strip", oneFullEdge: !!oneFullEdge }
   };
 }
 

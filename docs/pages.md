@@ -88,6 +88,13 @@ four panels' open state (`layoutPanelsOpen`).
 `symmetric-layout`: full panels on an axis, edge pieces resolved
 (`computeS0` in `simulation.js`). App holds the page's values (`sym`).
 
+- **Symmetric** takes the most whole panels whose two edge pieces are at least
+  a fifth of a panel (`symEdge`); a thinner pair gives up a panel. With a gap
+  the edges can then pass 0.7 of a panel by half a gap. Only a gap with no room
+  for edges at all is refused: the search used to want a count that agreed with
+  itself, which refused 475 of 11,000 widths for 110 mm boards at 5 mm.
+- **Asymmetric** divides once, with `MIN_PIECE_EPS` for decimals, so 300.3 holds
+  three panels of 100.1. A first piece as wide as the panel is a whole panel.
 - **Two preset lists, on the shared preset system** (`AXIAL_PRODUCT_LIBRARY`,
   `AXIAL_AREA_LIBRARY` in `SymmetricLayout.jsx`): products for the panel
   width, inputs for the area width. Only a preset's width is used.

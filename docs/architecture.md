@@ -170,8 +170,8 @@ same thing would be a cost with no reader.
 
 **sym (symmetric layout state)**
 ```js
-{ roomWidth, panelWidth, oneFullEdge, customFirstPieceWidth }
-// oneFullEdge = bool, customFirstPieceWidth = number|null
+{ roomWidth, panelWidth, gap, oneFullEdge, customFirstPieceWidth }
+// oneFullEdge = bool; gap and customFirstPieceWidth: blank means 0, and 0 means no cut first piece
 ```
 
 **grItems (golden ratio items)**

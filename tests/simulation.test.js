@@ -588,3 +588,36 @@ describe("computeS1 / computeS2", () => {
     expect(cappedS4.capped).toBe(true);
   });
 });
+
+describe("computeS0, sizes that used to go wrong", () => {
+  const widths = r => r.rows[0].segs.map(s => s.w);
+  const run = (roomWidth, panelWidth, gap, more) => computeS0({ roomWidth, panelWidth, gap, ...more });
+
+  it("lays every symmetric run that has room, whatever the gap", () => {
+    // 3359 in 188 with 5 mm gaps was refused: 17 panels leave edges just under
+    // a fifth, and 16 leave them half a gap over the most the search allowed.
+    const r = run(3359, 188, 5);
+    expect(r.valid).toBe(true);
+    expect(r.stats.full).toBe(16);
+    expect(widths(r)[0]).toBeCloseTo(133, 6);
+    for (let W = 1000; W <= 6000; W++) {
+      const segs = widths(run(W, 300, 10));
+      expect(segs.every(w => w > 0 && w <= 300) && segs[0] >= 60).toBe(true);
+      expect(segs.reduce((a, w) => a + w, 0) + (segs.length - 1) * 10).toBeCloseTo(W, 6);
+    }
+  });
+
+  it("still refuses a gap that leaves no room for the edges", () => {
+    expect(run(500, 400, 600).reason).toMatch(/Gap is too large/);
+  });
+
+  it("fits whole panels exactly when sizes have decimals", () => {
+    for (const [W, n, P, gap] of [[300.3, 3, 100.1, 0], [500.5, 5, 100.1, 0], [1202.3, 12, 100.1, 0.1], [508.5, 5, 100.1, 2]]) {
+      expect(run(W, P, gap, { oneFullEdge: true }).stats).toEqual({ full: n, cut: 0, total: n });
+    }
+  });
+
+  it("counts a first piece as wide as the panel as a whole panel", () => {
+    expect(run(4000, 600, 3, { oneFullEdge: true, customFirstPieceWidth: 600 }).stats).toEqual({ full: 6, cut: 1, total: 7 });
+  });
+});
