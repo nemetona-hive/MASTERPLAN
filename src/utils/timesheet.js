@@ -27,11 +27,12 @@ function parseHHMM(s) {
 }
 
 // Blank is absent, not midnight — a day with no start time is not a day that
-// started at 00:00.
-export function parseTime(raw) {
+// started at 00:00. A day may end at 24:00, but none starts there.
+export const DAY = 24 * 60;
+export function parseTime(raw, latest = DAY - 1) {
   if (!raw || !raw.trim()) return null;
   const minutes = parseHHMM(raw.trim().replace(',', '.'));
-  return minutes !== null && minutes < 24 * 60 ? minutes : null;
+  return minutes !== null && minutes <= latest ? minutes : null;
 }
 
 export function parseLunch(raw) {
@@ -60,7 +61,7 @@ export function fmtDecimal(mins) { return (Math.round((mins / 60) * 4) / 4).toFi
  */
 export function rowResult(row) {
   const s     = parseTime(row.start);
-  const e     = parseTime(row.end);
+  const e     = parseTime(row.end, DAY);
   const lunch = parseLunch(row.lunch);
   const hasInput = row.start.trim() || row.end.trim() || row.lunch.trim();
 

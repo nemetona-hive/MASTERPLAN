@@ -154,6 +154,13 @@ describe("a row of the sheet", () => {
     expect(row("22:00", "6:00").mins).toBe(480);
   });
 
+  it("lets a day end at 24:00, but not start there", () => {
+    expect(row("16:00", "24:00")).toMatchObject({ status: "ok", dur: "8:00" });
+    expect(row("0:00", "24").mins).toBe(1440);
+    expect(row("24:00", "8:00").status).toBe("error");
+    expect(row("16:00", "24:01").status).toBe("error");
+  });
+
   it("tells empty, part-filled and mistaken rows apart, and counts none of them", () => {
     expect(row("", "")).toMatchObject({ status: "empty", mins: 0 });
     expect(row("8:00", "")).toMatchObject({ status: "partial", mins: 0 });

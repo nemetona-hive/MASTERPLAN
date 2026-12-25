@@ -1,7 +1,7 @@
 import { useSessionState } from "../utils/session-state.js";
 import { React, useState } from "../react-globals.js";
 import { Icon, Stack, useDocHistory, useTimedState } from "../shared.jsx";
-import { fmtDecimal, fmtHHMM, parseTime, rowResult } from "../utils/timesheet.js";
+import { DAY, fmtDecimal, fmtHHMM, parseTime, rowResult } from "../utils/timesheet.js";
 import { useGridNav } from "../utils/grid-nav.js";
 import { ProjectSection } from "./ProjectMenu.jsx";
 
@@ -105,7 +105,7 @@ export function SheetTimesheet() {
 
   // A time is written out as H:MM on blur; lunch keeps its own .MM form.
   const formatTimeInput = (id, field, value) => {
-    const parsed = parseTime(value);
+    const parsed = parseTime(value, field === 'end' ? DAY : undefined);
     if (parsed !== null && fmtHHMM(parsed) !== value) updateCalcRow(id, field, fmtHHMM(parsed));
   };
 
