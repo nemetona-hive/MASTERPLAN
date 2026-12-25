@@ -135,7 +135,7 @@ try {
   await page.reload(); await page.locator(".app-head").waitFor();
   check(await page.locator(".nav.nav-collapsed").count() === 0, "An expanded sidebar stays expanded after a reload");
 
-  const routes = ["home", "pattern-layout", "symmetric-layout", "concrete", "timesheet", "golden-ratio", "pipe-wrap", "guider"];
+  const routes = ["home", "pattern-layout", "symmetric-layout", "concrete", "gypsum", "timesheet", "golden-ratio", "pipe-wrap", "guider"];
   for (const [width, height] of [[320, 740], [360, 800], [390, 844], [768, 1024], [844, 390], [1024, 768], [1440, 900]]) {
     await page.setViewportSize({ width, height });
     for (const route of routes) {

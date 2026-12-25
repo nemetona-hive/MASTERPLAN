@@ -120,11 +120,12 @@ The mobile layout is width ≤ 768px, or height ≤ 500px at width ≤ 950px
 (`MOBILE_MEDIA_QUERY`). The columns already stack at ≤ 1024px, and the sidebar
 collapses at ≤ 1280px. `docs/layout.md` holds the rules; read it first.
 
-**The gates barely see it.** `npm run layout` runs at 1440×900 only, so its
-contrast, control-height, type-face and header checks say nothing about a phone.
-`npm run test:browser` visits seven widths but checks only page overflow, header
-collision, unnamed inputs and a few journeys. Neither one's page list has
-`gypsum`. So a green run is not evidence about the phone: probe it.
+**The gates see only part of it.** `npm run layout` judges every page at
+desktop, 360×800 and 844×390, but empty, with the menu drawer shut, and its
+dialog and print checks are desktop only. `npm run test:browser` visits seven
+widths but checks only page overflow, header collision, unnamed inputs and a few
+journeys. So a green run is not evidence about a filled page, the drawer or a
+dialog on a phone: probe those.
 
 Probe in a context with `isMobile: true` and `hasTouch: true`, at 320×740,
 360×800, 390×844, 844×390 (landscape) and 390×500 (keyboard open), plus 800 and

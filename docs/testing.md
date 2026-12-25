@@ -104,6 +104,12 @@ never applies. It asserts what only a browser knows — where a box landed, what
 colour a word was actually painted, whether a Tab press stayed inside a dialog —
 across every page and both themes.
 
+Every page is judged at three sizes: desktop (1440×900), phone (360×800) and
+phone landscape (844×390), the last two with touch. Text in a disabled control
+is not judged for contrast. What it still does not see: pages are visited empty,
+the phone's menu drawer is never opened, and the dialog and print checks run at
+desktop size only.
+
 It is in `verify` and deliberately **not** in `pre-commit`: that hook is about a
 second, and a browser launch does not belong between finishing a thought and
 saving it. Run it directly after any change to layout, positioning, the control
@@ -216,7 +222,7 @@ there is no second copy to drift.
 It uses the same read-only fixture server as `layout`; default-save requests are
 no-ops. It checks keyboard presets, comma decimals, incomplete measurements,
 screen/print stock agreement, invalid times, draft navigation, offline feedback,
-and all eight pages at 320, 360, 390, 768, 844 landscape, 1024 and 1440 pixels.
+and all nine pages at 320, 360, 390, 768, 844 landscape, 1024 and 1440 pixels.
 Phone result text is checked across every theme. Concrete and multipage cut-list
 PDFs and a phone screenshot are written to the reported temporary artifact folder.
 These are Chromium checks, not physical iOS/Android or screen-reader certification.
