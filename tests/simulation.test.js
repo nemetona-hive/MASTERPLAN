@@ -31,9 +31,8 @@ describe("symEdge", () => {
     // fires here too: one plank is given up and split, producing 5 full planks
     // between two 250mm edges instead of 6 full planks and no cuts.
     //
-    // Documented rather than asserted as desirable. If symmetric mode should
-    // leave an exact fit alone, the threshold needs to exclude a zero
-    // remainder, and this test is the one to change.
+    // Only this helper's answer: computeS0 lays an exact fit as whole panels
+    // and never asks.
     expect(symEdge(3000, 500)).toEqual({ edgeWidth: 250, finalFullCount: 5 });
   });
 
@@ -640,5 +639,17 @@ describe("computeS0, panels to buy", () => {
     // 250 and 129 share a panel; 500 and 482 cannot.
     expect(asym(250).stats).toMatchObject({ full: 6, cut: 2, stockPanels: 7 });
     expect(asym(500).stats).toMatchObject({ full: 5, cut: 2, stockPanels: 7 });
+  });
+});
+
+describe("computeS0, symmetric exact fits", () => {
+  it("lays whole panels with nothing cut, gaps and decimals included", () => {
+    for (const [W, n, P, gap] of [[3000, 6, 500, 0], [500, 1, 500, 0], [3015, 6, 500, 3], [300.3, 3, 100.1, 0], [508.5, 5, 100.1, 2]]) {
+      const r = computeS0({ roomWidth: W, panelWidth: P, gap });
+      expect(r.stats).toEqual({ full: n, cut: 0, total: n, stockPanels: n });
+      expect(r.rows[0].segs.every(s => s.type === "full" && s.w === P)).toBe(true);
+    }
+    // A millimetre more is not an exact fit.
+    expect(computeS0({ roomWidth: 3001, panelWidth: 500, gap: 0 }).stats).toMatchObject({ full: 5, cut: 2 });
   });
 });

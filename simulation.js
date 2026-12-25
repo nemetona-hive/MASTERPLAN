@@ -339,6 +339,8 @@ function computeS0(state) {
   if (!Number.isFinite(gap) || gap < 0) return invalidLayoutResult("Enter a non-negative gap.");
   if (exceedsSimCap(roomWidth, panelWidth)) return cappedLayoutResult();
 
+  const pitch = panelWidth + gap;
+  const whole = Math.round((roomWidth + gap) / pitch);
   let full, firstPieceWidth = 0, edgeWidth, roomGap = 0;
   if (oneFullEdge) {
     const custom = Number(state.customFirstPieceWidth ?? 0);
@@ -352,7 +354,6 @@ function computeS0(state) {
        is for decimals: 300.3 holds three panels of 100.1, not two and a cut
        one, nor three and a sliver of nothing. What is left past the last
        panel is a last piece if it is wider than its gap, else room gap. */
-    const pitch = panelWidth + gap;
     const run = firstPieceWidth ? roomWidth - firstPieceWidth : roomWidth + gap;
     full = Math.floor((run + MIN_PIECE_EPS) / pitch);
     const rest = run - full * pitch;
@@ -362,6 +363,10 @@ function computeS0(state) {
       edgeWidth = 0;
       roomGap = Math.max(0, rest);
     }
+  } else if (whole > 0 && Math.abs(whole * pitch - gap - roomWidth) <= MIN_PIECE_EPS) {
+    // An exact fit is symmetric as it stands: nothing is cut.
+    full = whole;
+    edgeWidth = 0;
   } else {
     ({ edgeWidth, finalFullCount: full } = symEdge(roomWidth, panelWidth, gap));
     if (edgeWidth <= MIN_PIECE_EPS) return invalidLayoutResult("Gap is too large for the area and selected pieces.");
@@ -389,8 +394,8 @@ function computeS0(state) {
       ...(firstPieceWidth ? [mm("First piece width", firstPieceWidth, { hi: true, hoverType: "first" })] : []),
       { label: L.fullPanels, value: full, unit: "pcs", hi: true, hoverType: "full" },
       oneFullEdge ? mm("Last piece width", edgeWidth, { hi: true, hoverType: edgeWidth > 0 ? "last" : undefined })
-        : mm(L.edgeWidth, edgeWidth, { hi: true, hoverType: "edge" }),
-      { label: L.cutEdge, value: String(cut), unit: "pcs", hoverType: "edge" },
+        : mm(L.edgeWidth, edgeWidth, { hi: true, hoverType: edgeWidth > 0 ? "edge" : undefined }),
+      { label: L.cutEdge, value: String(cut), unit: "pcs", hoverType: cut ? "edge" : undefined },
       { label: L.totalToBuy, value: stockPanels, unit: "pcs", hi: true },
       mm(L.gap, gap),
       mm(L.gapTotal, gapCount * gap),

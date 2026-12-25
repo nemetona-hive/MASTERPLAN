@@ -87,7 +87,7 @@ export function SheetSymmetricLayout({ sym, setSym }) {
   const layout = {
     id: "s0",
     title: sym.oneFullEdge ? "Asymmetric layout" : "Symmetric layout",
-    description: sym.oneFullEdge ? `${result?.meta.firstPieceWidth ? "A cut first piece" : "One full edge piece"}, then repeated pieces` : "Equal edge pieces, full pieces in center",
+    description: sym.oneFullEdge ? `${result?.meta.firstPieceWidth ? "A cut first piece" : "One full edge piece"}, then repeated pieces` : result?.stats.cut === 0 ? "Full pieces only, nothing to cut" : "Equal edge pieces, full pieces in center",
     summaryGroupTitles: ["Pieces", "Totals"]
   };
   return (
