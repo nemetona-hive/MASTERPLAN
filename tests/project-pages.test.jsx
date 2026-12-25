@@ -66,7 +66,7 @@ function fakeServer(files = {}, { stale = false } = {}) {
     const id = decodeURIComponent(url.split("/api/projects")[1].replace(/^\//, ""));
     const data = body ? JSON.parse(body) : null;
     calls.push({ method, id, data });
-    if (method === "GET" && !id) return reply(Object.values(store).map(d => ({ id: d.id, name: d.name, page: d.page ?? null })));
+    if (method === "GET" && !id) return reply(Object.values(store).map(d => ({ id: d.id, name: d.name, page: d.page ?? null, savedAt: d.savedAt })));
     if (method === "GET") return reply(store[id]);
     if (method === "POST") {
       const doc = { id: `p${++n}`, ...data };
@@ -241,6 +241,28 @@ describe("a page's projects", () => {
       await act(async () => { await new Promise(r => setTimeout(r, 20)); });
       expect(localStorage.getItem(key)).toBe(kept);
     }
+  });
+
+  it("takes up what another window saved, on coming back to this one", async () => {
+    const at = n => `2026-01-01T00:00:0${n}.000Z`;
+    const kitchen = (rooms, n) => ({ id: "kitchen", name: "Kitchen", page: "gypsum", savedAt: at(n), drafts: { "Gypsum.jsx:rooms": rooms }, app: {} });
+    const server = fakeServer({ kitchen: kitchen(["first"], 1) });
+    const drafts = new DraftStore();
+    const api = mount(drafts);
+    await waitFor(() => expect(api.current.available).toBe(true));
+    await act(() => api.current.forPage("gypsum").open("kitchen"));
+    const back = () => act(async () => { window.dispatchEvent(new Event("focus")); await new Promise(r => setTimeout(r, 20)); });
+    const epoch = api.current.epochs.gypsum;
+    await back();
+    expect(api.current.epochs.gypsum).toBe(epoch);          // nothing new, nothing redrawn
+    server.store.kitchen = kitchen(["other window"], 2);
+    await back();
+    expect(drafts.get("Gypsum.jsx:rooms")).toEqual(["other window"]);
+    // An edit still to be saved here is never replaced.
+    act(() => { drafts.set("Gypsum.jsx:rooms", ["mine"]); });
+    server.store.kitchen = kitchen(["other again"], 3);
+    await back();
+    expect(drafts.get("Gypsum.jsx:rooms")).toEqual(["mine"]);
   });
 
   it("clears the page when the open project is deleted", async () => {

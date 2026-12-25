@@ -243,6 +243,11 @@ is cut off by a second reload. A failed save turns the section's project name to
 with the reason under it and in the dialog; a successful one shows
 nothing (no "Saved" tag, per the quiet-UI preference).
 
+**Two windows on one project.** Each window saves the whole project, so one left
+open behind another put its old values back with its next edit. Coming back to a
+window (`focus`) compares saved times and reopens a project another window has
+saved since, unless this one still has an edit to save.
+
 **Opening a project** flushes that page's open one, replaces that page's drafts
 (`DraftStore.replaceWhere`, every other page's left alone), applies its share of
 `app` (merged over the defaults, so a project from before a field existed opens

@@ -55,13 +55,15 @@ export function useProjects({ drafts, appState, applyAppState, appDefaults = {} 
     setOpen(next);
   };
 
-  /* One autosaver per page, made on first use. */
+  /* One autosaver per page, made on first use. `seen` is each open project's
+     saved time as this window knows it (see onFocus). */
+  const seen = React.useRef({});
   const savers = React.useRef({});
   const saverFor = page => {
     if (!savers.current[page]) {
       savers.current[page] = createAutosaver({
         read: () => body(page),
-        save: next => saveProject(current.current.open[page].id, next),
+        save: async next => { seen.current[page] = (await saveProject(current.current.open[page].id, next))?.savedAt; },
         onStatus: err => setError(page, err)
       });
     }
@@ -82,14 +84,16 @@ export function useProjects({ drafts, appState, applyAppState, appDefaults = {} 
     try { setProjects(await listProjects()); } catch { /* the dialog says so on its next action */ }
   }, []);
 
-  const load = async (page, id) => {
+  const load = async (page, id, { ifSaved = false } = {}) => {
     const doc = await readProject(id);
+    if (ifSaved && (current.current.open[page]?.id !== id || saverFor(page).unsaved())) return;
     const own = pageDrafts(doc.drafts, page);
     const app = pageApp(doc.app, page);
     drafts.replaceWhere(key => pageOfDraft(key) === page, own);
     applyAppState(page, app);
     const project = { id: doc.id || id, name: doc.name || id };
     setOpenProject(page, project);
+    seen.current[page] = doc.savedAt;
     saverFor(page).markSaved({ name: project.name, page, drafts: own, app });
     setError(page, null);
     setEpochs(all => ({ ...all, [page]: (all[page] || 0) + 1 }));
@@ -162,6 +166,27 @@ export function useProjects({ drafts, appState, applyAppState, appDefaults = {} 
   React.useEffect(() => scheduleIfOpen(grPage), [appState.grItems, open[grPage]]);
   /* eslint-enable react-hooks/exhaustive-deps */
 
+  /* Two windows can have one project open, and each saves all of it, so the
+     one left behind would put its old values back with its next edit. Coming
+     back to a window reopens any project saved since from another one, unless
+     this window still has an edit of its own to save. */
+  React.useEffect(() => {
+    const onFocus = async () => {
+      if (!Object.keys(current.current.open).length) return;
+      let list;
+      try { list = await listProjects(); } catch { return; }
+      for (const [page, { id }] of Object.entries(current.current.open)) {
+        const saved = list.find(p => p.id === id)?.savedAt;
+        if (saved && saved > (seen.current[page] || "") && !saverFor(page).unsaved()) {
+          try { await load(page, id, { ifSaved: true }); } catch { /* kept as it is */ }
+        }
+      }
+    };
+    window.addEventListener("focus", onFocus);
+    return () => window.removeEventListener("focus", onFocus);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
   /* Leaving the page: save what each debounce was still holding, and only
      that. A project's saved time means its last EDIT (the user's call,
      2026-11-10); re-saving every open project on every reload moved it, and
@@ -219,6 +244,7 @@ export function useProjects({ drafts, appState, applyAppState, appDefaults = {} 
       const doc = await createProject({ name, ...blank });
       clearPage(page);
       setOpenProject(page, { id: doc.id, name: doc.name });
+      seen.current[page] = doc.savedAt;
       saverFor(page).markSaved({ name: doc.name, ...blank });
       setError(page, null);
       rememberProject(page, doc.id);
