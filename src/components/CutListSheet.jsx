@@ -180,7 +180,7 @@ export function CutListSheet({ list }) {
         <section ref={drawingRef}
           className={`doc-sheet-block cut-drawing${landscape ? " cut-drawing--landscape" : ""}`}>
           <h2 className="doc-sheet-h2">Layout</h2>
-          <LayoutVisualization result={drawing.result} rowStart={drawing.rowStart} alwaysShowLabels />
+          <LayoutVisualization result={drawing.result} rowStart={drawing.rowStart} alwaysShowLabels onPaper />
         </section>
       )}
     </div>,

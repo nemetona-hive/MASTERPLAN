@@ -316,6 +316,33 @@ try {
     `A reopened project's page reserves the fixed result bar's height (${after.reserved}px for ${after.bar}px)`);
   await tablet.close();
 
+  /* A piece's number is one size on screen whatever the surface, and stays
+     inside its piece, on a phone too. Only a browser measures the scale. */
+  for (const [name, options, sizes] of [
+    ["desktop", { viewport: { width: 1440, height: 900 } }, [[300, 600, 1200, 800], [600, 2500, 12000, 6000], [188, 1845, 4700, 1080]]],
+    ["phone", { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true }, [[1200, 2600, 4000, 5000]]]
+  ]) for (const size of sizes) {
+    const numbers = await browser.newContext(options);
+    const numbersPage = await numbers.newPage();
+    numbersPage.on("pageerror", e => errors.push(e.message));
+    await numbersPage.goto(`${base}/#pattern-layout`);
+    for (const [i, id] of ["PLa", "PPi", "W", "H"].entries()) {
+      await numbersPage.locator(`#input-${id}`).fill(String(size[i]));
+      await numbersPage.locator(`#input-${id}`).press("Tab");
+    }
+    await numbersPage.locator(".layout-svg-label.is-fixed").first().waitFor({ timeout: 3000 }).catch(() => {});
+    const read = await numbersPage.evaluate(() => {
+      const labels = [...document.querySelectorAll(".sys-block-open .layout-svg-label")].filter(l => l.getClientRects().length);
+      return { count: labels.length, bad: labels.filter(l => {
+        const px = parseFloat(getComputedStyle(l).fontSize) * l.ownerSVGElement.getScreenCTM().a;
+        const a = l.getBoundingClientRect(), b = l.closest(".viz-seg").querySelector("rect").getBoundingClientRect();
+        return Math.abs(px - 12) > 0.5 || a.left < b.left - 1 || a.right > b.right + 1 || a.top < b.top - 1 || a.bottom > b.bottom + 1;
+      }).map(l => l.textContent) };
+    });
+    check(read.count > 0 && !read.bad.length, `Piece numbers are 12px and inside their pieces, ${name} ${size.join("x")}: ${JSON.stringify(read)}`);
+    await numbers.close();
+  }
+
   /* Whether the best layout has been opened is kept in App, so that leaving
      the page does not reopen one the user closed. Opening a project is a new
      job, and still has to open its best. Stubbed as above. */

@@ -4879,7 +4879,7 @@ input[type="range"]:focus-visible {
   stroke-dasharray: 4 3;
 }
 
-@media (max-width: 1024px) {.layout-svg-label,
+@media (max-width: 1024px) {.layout-svg-label:not(.is-fixed),
 .u-hide-mobile {
     display: none !important;
   }

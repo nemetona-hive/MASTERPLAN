@@ -108,9 +108,9 @@ page's. Its **pieces keep the theme's colours** — the user asked for it to loo
 like the card (2026-12-06) — so they print in whichever theme is on. Its
 **ground does not**: the card's dark frame and row bands are paper, and row
 labels and dimension legends are ink. The screen's `max-width: 1024px` rule
-that hides piece widths also matches an A4 page, so print turns them back on;
-piece widths show on every row on paper (`alwaysShowLabels`), unlike the
-in-page card, which drops them past ten rows.
+that hides unmeasured piece widths also matches an A4 page, so print turns them
+back on; piece widths show on every row on paper (`alwaysShowLabels`), in
+drawing units (`onPaper`).
 
 The drawing is **last, on a page of its own, as large as the page allows**
 (user's call, same day). The section is a CSS size container one printable

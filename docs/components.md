@@ -167,10 +167,17 @@ same rule stated twice.
     fills its page.
   - `onRowToggle(lane)` — turns each row label into a checkbox
     (`role="checkbox"`, ticked unless `row.excluded`). Passing it also
-    switches the labels, piece numbers and door/window names to fixed screen
-    pixels (the component measures its own scale with a ResizeObserver after
-    every render) and adds edge padding; without it everything is sized in
-    drawing units, as Pattern Layouts has it.
+    sizes the row labels and door/window names in fixed screen pixels and adds
+    edge padding; without it they are sized in drawing units, as Pattern
+    Layouts has them.
+  - A piece's number is 12 screen pixels on every on-screen drawing and shows
+    only where it fits its piece, on a phone too on Pattern Layouts (the user's
+    choice, 2026-12-25); in drawing units it was 37 px on a 1.2 m surface and
+    1.5 px on 30 m. The component measures its own scale with a ResizeObserver,
+    again when the drawing changes (with `onRowToggle`, after every render). In a piece too narrow for it the number is
+    turned, if that fits. `onPaper` (the printed cut list) skips the
+    measuring, because the sheet is hidden until it prints, and keeps drawing
+    units.
   `meta.exactRows` draws each row at its real width (Gypsum, to scale);
   without it H mode gives every row a standard lane (below).
 - **Large Preview Modal**: Full-screen analytical dashboard.

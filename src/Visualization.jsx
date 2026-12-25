@@ -277,22 +277,25 @@ function buildLayoutSvgRects(result, orderedRows, rowStart) {
 // Row labels live inside the SVG, positioned in SVG coordinate space.
 // This guarantees they always align with the chart rows at any container size.
 
-export function LayoutVisualization({ result, hoveredType, setHoveredType, rowStart = "top", alwaysShowLabels = false, maxHeight = 420, onLargePreview, onSelect, onRowToggle }) {
+export function LayoutVisualization({ result, hoveredType, setHoveredType, rowStart = "top", alwaysShowLabels = false, maxHeight = 420, onLargePreview, onSelect, onRowToggle, onPaper = false }) {
   const [selectedKey, setSelectedKey] = React.useState(null);
   const [selectedSourceId, setSelectedSourceId] = React.useState(null);
   const svgIdRef = React.useRef(null);
-  /* Screen pixels per drawing unit, measured (onRowToggle only). Labels are
-     drawn in drawing units, so without it a 5800 wall's labels come out
-     larger than a 5130 wall's at the same on-screen scale. Measured after
-     every render — the label margin is part of the viewBox, so the scale
-     moves with the label size and settles in a render or two — and on
-     resize; stored only when it moves more than 1%, which ends the loop.
+  /* Screen pixels per drawing unit, measured. Labels are drawn in drawing
+     units, so without it a 5800 wall's labels come out larger than a 5130
+     wall's at the same on-screen scale. Not `onPaper`: the printed sheet is
+     hidden until the printer lays it out. Measured on resize and when the
+     drawing changes, not on every hover, which would lay out thousands of
+     pieces once more. With onRowToggle it is after every render: its label
+     margin is part of the viewBox, so the scale moves with the label size and
+     settles in a render or two. Stored only when it moves more than 1%, which
+     ends that loop.
      jsdom measures nothing and keeps the fallback size. */
   const svgRef = React.useRef(null);
   const [pxPerUnit, setPxPerUnit] = React.useState(null);
   React.useLayoutEffect(() => {
     const svg = svgRef.current;
-    if (!onRowToggle || !svg) return undefined;
+    if (onPaper || !svg) return undefined;
     const measure = () => {
       const box = svg.viewBox && svg.viewBox.baseVal;
       const rect = svg.getBoundingClientRect();
@@ -305,7 +308,8 @@ export function LayoutVisualization({ result, hoveredType, setHoveredType, rowSt
     const observer = new ResizeObserver(measure);
     observer.observe(svg);
     return () => observer.disconnect();
-  });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [onRowToggle ? {} : result, rowStart, onPaper]);
   if (!svgIdRef.current) {
     svgIdRef.current = `layout-svg-${Math.random().toString(36).slice(2, 10)}`;
   }
@@ -463,7 +467,9 @@ export function LayoutVisualization({ result, hoveredType, setHoveredType, rowSt
     ...ripStrips.map(s => `row ${s.rowIndex + 1} ripped to ${Math.round(s.width)} mm`)
   ].join(", ") + ".";
 
-  const showSegmentText = alwaysShowLabels || result.rows.length <= 10;
+  // A measured number shows wherever it fits, so the row count does not matter.
+  const fixedText = Boolean(pxPerUnit) && !onRowToggle;
+  const showSegmentText = fixedText || alwaysShowLabels || result.rows.length <= 10;
   const showRowLabels = alwaysShowLabels || result.rows.length <= 32;
 
 
@@ -589,9 +595,10 @@ export function LayoutVisualization({ result, hoveredType, setHoveredType, rowSt
             ))}
             {rects.map(rect => {
               const text = String(rect.seg.label ?? Math.round(rect.seg.w));
-              /* Once the scale is measured (the gypsum page) a piece's number
-                 is PIECE_LABEL_PX on screen on every drawing, and shows only
-                 where it fits in its piece at that size. */
+              /* Once the scale is measured a piece's number is PIECE_LABEL_PX
+                 on screen on every drawing, and shows only where it fits in
+                 its piece at that size. In a piece too narrow for it the
+                 number is turned, if that fits. */
               const pieceFs = pxPerUnit ? PIECE_LABEL_PX / pxPerUnit : null;
               /* "ripped" (the summary's ripped-row lines) lights every piece
                  in a row narrower than the material, whatever its type. */
@@ -603,8 +610,10 @@ export function LayoutVisualization({ result, hoveredType, setHoveredType, rowSt
               const cx = rect.x + rect.w / 2, cy = rect.y + rect.h / 2;
               const hw = pieceFs ? text.length * pieceFs * 0.31 : Math.max(vW, vH) * 0.03;
               const hh = pieceFs ? pieceFs * 0.6 : Math.max(vW, vH) * 0.015;
+              const room = (along, across) => along > (text.length * 0.62 + 0.8) * pieceFs && across > pieceFs * 1.3;
+              const turned = fixedText && !room(rect.w, rect.h) && room(rect.h, rect.w);
               const fits = pieceFs
-                ? rect.w > (text.length * 0.62 + 0.8) * pieceFs && rect.h > pieceFs * 1.3
+                ? turned || room(rect.w, rect.h)
                 : rect.w > vW * 0.045 && rect.h > vH * 0.035;
               const underOpening = (result.meta.openings || []).some(o =>
                 cx + hw > o.x && cx - hw < o.x + o.w && cy + hh > o.y && cy - hh < o.y + o.h);
@@ -622,7 +631,8 @@ export function LayoutVisualization({ result, hoveredType, setHoveredType, rowSt
                   </rect>
                   {showLabel && (
                     <text x={rect.x + chartX + rect.w / 2} y={rect.y + chartY + rect.h / 2}
-                      textAnchor="middle" dominantBaseline="middle" className="layout-svg-label"
+                      textAnchor="middle" dominantBaseline="middle" className={fixedText ? "layout-svg-label is-fixed" : "layout-svg-label"}
+                      transform={turned ? `rotate(-90 ${rect.x + chartX + rect.w / 2} ${rect.y + chartY + rect.h / 2})` : undefined}
                       style={pieceFs ? { fontSize: pieceFs } : undefined}>
                       {/* A segment may carry its own label (Gypsum: the piece's width);
                           otherwise its length along the row. */}
